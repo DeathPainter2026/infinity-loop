@@ -81,6 +81,7 @@ function cardQuickFacts(entries) {
     {icon:'✅',val:countTitles(done),lbl:'переглянуто',color:'var(--c-done)'},
     {icon:'🔥',val:fire,lbl:'шедеврів 10🔥',color:'#ff6b35'},
     {icon:'⭐',val:avg,lbl:'середня оцінка',color:'var(--c-now)'},
+    {icon:'⏱️',val:Math.round(done.reduce((s,e)=>s+entryTotalMins(e),0)/60)+'г',lbl:'годин перегляду',color:'var(--c-now)'},
     {icon:'📅',val:bestM,lbl:'топ місяць',color:'var(--accent)'},
     {icon:'🏆',val:marathon,lbl:'рекордний марафон',color:'var(--c-plan)'},
     {icon:'📊',val:avgDiffStr,lbl:'моя оцінка vs IMDb',color:'var(--c-done)'},
@@ -93,7 +94,7 @@ function cardQuickFacts(entries) {
     {icon:'📡',val:countTitles(entries.filter(e=>e.type==='tvshow')),lbl:'ТВ-шоу',color:'#4dd0e1'},
   ];
   return `<div class="an-card">
-    <div class="fun-grid" style="grid-template-columns:repeat(6,1fr);gap:8px">
+    <div class="fun-grid" style="grid-template-columns:repeat(7,1fr);gap:8px">
       ${cards.map(c=>`<div class="fun-item">
         <div class="fun-icon">${c.icon}</div>
         <div class="fun-val" style="color:${c.color}">${c.val}</div>
