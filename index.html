@@ -11,7 +11,7 @@
 <meta name="apple-mobile-web-app-title" content="Infinity Loop">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600;700;900&family=IM+Fell+English:ital@0;1&family=JetBrains+Mono:wght@400;500&family=Raleway:wght@300;400;500;600&family=Orbitron:wght@400;600;700&family=Share+Tech+Mono&family=M+PLUS+Rounded+1c:wght@400;700&family=Shippori+Mincho:wght@400;700&family=Rajdhani:wght@500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/main.css?v=7">
+<link rel="stylesheet" href="css/main.css?v=8">
 <link rel="stylesheet" href="css/themes.css?v=4">
 
 
@@ -243,6 +243,7 @@
           <button class="tt" onclick="setTypeTab('anime-film',this)">🎌 Аніме Фільм</button>
           <button class="tt" onclick="setTypeTab('mult',this)">🎨 Мультфільм</button>
           <button class="tt" onclick="setTypeTab('mult-serial',this)">🎪 Мультсеріал</button>
+          <button class="tt" onclick="setTypeTab('tvshow',this)">📡 ТВ-шоу</button>
         </div>
         <div class="filter-row">
           <span class="fr-lbl">Жанр:</span>
@@ -318,6 +319,7 @@
             <option value="anime-film">🎌 Аніме Фільм</option>
             <option value="mult">🎨 Мультфільм</option>
             <option value="mult-serial">🎪 Мультсеріал</option>
+            <option value="tvshow">📡 ТВ-шоу</option>
           </select>
         </div>
       </div>
@@ -505,11 +507,11 @@ function initSupabase() {
 }
 </script>
 <script src="js/db.js?v=6"></script>
-<script src="js/data.js?v=5"></script>
-<script src="js/changelog.js?v=9"></script>
+<script src="js/data.js?v=6"></script>
+<script src="js/changelog.js?v=10"></script>
 <script src="js/auth.js?v=7"></script>
-<script src="js/ui.js?v=13"></script>
-<script src="js/analytics.js?v=13"></script>
+<script src="js/ui.js?v=14"></script>
+<script src="js/analytics.js?v=14"></script>
 <script src="js/app.js?v=4"></script>
 <script>
 if ('serviceWorker' in navigator) {
@@ -549,7 +551,7 @@ function showExportMenu() {
 }
 function exportCSV() {
   const entries = getEntries();
-  const typeNames = {'film':'Фільм','serial':'Серіал','anime-serial':'Аніме Серіал','anime-film':'Аніме Фільм','mult':'Мультфільм','mult-serial':'Мультсеріал'};
+  const typeNames = {'film':'Фільм','serial':'Серіал','anime-serial':'Аніме Серіал','anime-film':'Аніме Фільм','mult':'Мультфільм','mult-serial':'Мультсеріал','tvshow':'ТВ-шоу'};
   const statusNames = {'done':'Переглянуто','now':'Дивлюся','plan':'В планах','drop':'Кинув'};
   const headers = ['#','Назва','Тип','Рік','Дата початку','Дата завершення','Тривалість','Сезони','Серії','Моя оцінка','Шедевр','IMDb','Статус','Жанри'];
   const rows = entries.map((e,i) => [i+1, e.name, typeNames[e.type]||e.type, e.year||'', e.dateStart||'', e.dateEnd||'', e.dur||'', e.seasons||'', e.episodes||'', e.rating||'', e.fire?'🔥':'', e.imdb||'', statusNames[e.status]||e.status, (e.genres||[]).join(', ')]);
