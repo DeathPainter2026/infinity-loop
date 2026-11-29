@@ -673,3 +673,7 @@ html { overflow-x: hidden; }                 /* сторінка не «роз'�
   .view-btns { flex-shrink: 0; }
   .vb { padding: 7px 10px; }
 }
+
+/* ===== Постери в картках: показуємо цілком (формат 2:3), без обрізання ===== */
+.cards-grid { align-items: start; }
+.mc-poster.has-poster { height: auto; aspect-ratio: 2 / 3; background-position: center top; }
