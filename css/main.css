@@ -173,6 +173,7 @@ body { isolation: isolate; font-family: 'Raleway', sans-serif; font-size: 15px; 
 .tp-af        { background: rgba(156,39,176,0.1); color: #ce93d8; border-color: rgba(156,39,176,0.25); }
 .tp-mult      { background: rgba(255,152,0,0.1); color: #ffb74d; border-color: rgba(255,152,0,0.25); }
 .tp-ms        { background: rgba(255,193,7,0.1); color: #ffd54f; border-color: rgba(255,193,7,0.25); }
+.tp-tv        { background: rgba(38,198,218,0.1); color: #4dd0e1; border-color: rgba(38,198,218,0.25); }
 
 .rating-cell { display: flex; align-items: center; }
 .r-val { font-family: 'JetBrains Mono', monospace; font-size: 14px; font-weight: 500; }
