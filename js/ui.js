@@ -148,7 +148,7 @@ function renderCards() {
     const rc = getRatingClass(e.rating, e.fire);
     const rLabel = e.fire?(e.rating?`${e.rating}🔥`:'🔥'):(e.rating||'');
     return `<div class="media-card" onclick="${isAdmin()?`openEditModal(${e.id})`:''}">
-      <div class="mc-poster"${e.poster?` style="background:url('${esc(e.poster)}') center/cover no-repeat"`:''}><span class="mc-type-icon"${e.poster?' style="display:none"':''}>${{film:'🎬',serial:'📺',"anime-serial":'⛩️',"anime-film":'🎌',mult:'🎨',"mult-serial":'🎪'}[e.type]||'🎬'}</span>${rLabel?`<div class="mc-r-badge ${rc}">${rLabel}</div>`:''}</div>
+      <div class="mc-poster${e.poster?' has-poster':''}"${e.poster?` style="background:url('${esc(e.poster)}') center/cover no-repeat"`:''}><span class="mc-type-icon"${e.poster?' style="display:none"':''}>${{film:'🎬',serial:'📺',"anime-serial":'⛩️',"anime-film":'🎌',mult:'🎨',"mult-serial":'🎪'}[e.type]||'🎬'}</span>${rLabel?`<div class="mc-r-badge ${rc}">${rLabel}</div>`:''}</div>
       <div class="mc-body">
         <div class="mc-type"><span class="type-pill ${tc}" style="font-size:10px">${ti} ${tn}</span></div>
         <div class="mc-title">${esc(e.name)}</div>
