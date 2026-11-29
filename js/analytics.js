@@ -25,7 +25,7 @@ function getMonthlyHours(entries) {
       return;
     }
     
-    const isSerial = ['serial','anime-serial','mult-serial'].includes(e.type);
+    const isSerial = ['serial','anime-serial','mult-serial','tvshow'].includes(e.type);
     const startKey = `${dStart.getFullYear()}-${String(dStart.getMonth()+1).padStart(2,'0')}`;
     const endKey   = `${dEnd.getFullYear()}-${String(dEnd.getMonth()+1).padStart(2,'0')}`;
     
@@ -90,6 +90,7 @@ function cardQuickFacts(entries) {
     {icon:'⛩️',val:countTitles(entries.filter(e=>e.type==='anime-serial')),lbl:'Аніме серіалів',color:'#f06292'},
     {icon:'🎨',val:countTitles(entries.filter(e=>e.type==='mult')),lbl:'Мультфільмів',color:'#ffb74d'},
     {icon:'🎪',val:countTitles(entries.filter(e=>e.type==='mult-serial')),lbl:'Мультсеріалів',color:'#ffa726'},
+    {icon:'📡',val:countTitles(entries.filter(e=>e.type==='tvshow')),lbl:'ТВ-шоу',color:'#4dd0e1'},
   ];
   return `<div class="an-card">
     <div class="fun-grid" style="grid-template-columns:repeat(6,1fr);gap:8px">
@@ -159,7 +160,7 @@ function cardTopRated(entries) {
   const top = [...done].sort((a,b) => b.rating - a.rating).slice(0, 10);
   if (!top.length) return '';
 
-  const typeEmoji = {'film':'🎬','serial':'📺','anime-serial':'⛩️','anime-film':'🎌','mult':'🎨','mult-serial':'🎪'};
+  const typeEmoji = {'film':'🎬','serial':'📺','anime-serial':'⛩️','anime-film':'🎌','mult':'🎨','mult-serial':'🎪','tvshow':'📡'};
 
   const rows = top.map((e, i) => `
     <div style="display:flex;align-items:center;gap:10px;padding:7px 0;border-bottom:1px solid var(--border)">
@@ -184,7 +185,7 @@ function cardRatingDivergence(entries) {
   const loved = [...withDiff].filter(e => e.diff > 0).sort((a,b) => b.diff - a.diff).slice(0, 20);
   const overrated = [...withDiff].filter(e => e.diff < 0).sort((a,b) => a.diff - b.diff).slice(0, 20);
 
-  const typeEmoji = {'film':'🎬','serial':'📺','anime-serial':'⛩️','anime-film':'🎌','mult':'🎨','mult-serial':'🎪'};
+  const typeEmoji = {'film':'🎬','serial':'📺','anime-serial':'⛩️','anime-film':'🎌','mult':'🎨','mult-serial':'🎪','tvshow':'📡'};
 
   const renderList = (list, color) => list.map(e => `
     <div style="display:flex;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid var(--border)">
@@ -247,6 +248,7 @@ function typeConfig() {
     {key:'anime-film',   label:'🎌 Аніме Фільм',  color:'#ce93d8', serial:false},
     {key:'mult',         label:'🎨 Мультфільм',   color:'#ffb74d', serial:false},
     {key:'mult-serial',  label:'🎪 Мультсеріал',  color:'#ffd54f', serial:true},
+    {key:'tvshow',       label:'📡 ТВ-шоу',       color:'#4dd0e1', serial:true},
   ];
 }
 
@@ -613,7 +615,7 @@ function cardByReleaseYear(entries) {
     if (!yearCounts[y]) yearCounts[y] = { total:0, film:0, serial:0, anime:0, mult:0 };
     yearCounts[y].total++;
     if (e.type === 'film') yearCounts[y].film++;
-    else if (e.type === 'serial') yearCounts[y].serial++;
+    else if (e.type === 'serial' || e.type === 'tvshow') yearCounts[y].serial++;
     else if (e.type === 'anime-serial' || e.type === 'anime-film') yearCounts[y].anime++;
     else if (e.type === 'mult' || e.type === 'mult-serial') yearCounts[y].mult++;
   });

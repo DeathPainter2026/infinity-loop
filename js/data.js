@@ -10,7 +10,7 @@ function esc(s) {
 }
 
 // ─── Сезони одного серіалу = один серіал у підрахунках ───
-const SERIAL_TYPES = ['serial','anime-serial','mult-serial'];
+const SERIAL_TYPES = ['serial','anime-serial','mult-serial','tvshow'];
 function seriesBase(name) {
   let s = String(name || '').toLowerCase().trim();
   s = s.replace(/^\s*(?:сезон|season)\s*\d+\s*[-–—:,.]*\s*/i, '')                          // "Сезон 12 — Назва"
@@ -78,6 +78,7 @@ function getTypeInfo(type) {
     'anime-film':  ['tp-af',     '🎌', 'Аніме Фільм'],
     mult:          ['tp-mult',   '🎨', 'Мультфільм'],
     'mult-serial': ['tp-ms',     '🎪', 'Мультсеріал'],
+    tvshow:        ['tp-tv',     '📡', 'ТВ-шоу'],
   }[type] || ['', '🎬', type];
 }
 

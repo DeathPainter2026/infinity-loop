@@ -148,7 +148,7 @@ function renderCards() {
     const rc = getRatingClass(e.rating, e.fire);
     const rLabel = e.fire?(e.rating?`${e.rating}🔥`:'🔥'):(e.rating||'');
     return `<div class="media-card" onclick="${isAdmin()?`openEditModal(${e.id})`:''}">
-      <div class="mc-poster${e.poster?' has-poster':''}"${e.poster?` style="background:url('${esc(e.poster)}') center/cover no-repeat"`:''}><span class="mc-type-icon"${e.poster?' style="display:none"':''}>${{film:'🎬',serial:'📺',"anime-serial":'⛩️',"anime-film":'🎌',mult:'🎨',"mult-serial":'🎪'}[e.type]||'🎬'}</span>${rLabel?`<div class="mc-r-badge ${rc}">${rLabel}</div>`:''}</div>
+      <div class="mc-poster${e.poster?' has-poster':''}"${e.poster?` style="background:url('${esc(e.poster)}') center/cover no-repeat"`:''}><span class="mc-type-icon"${e.poster?' style="display:none"':''}>${{film:'🎬',serial:'📺',"anime-serial":'⛩️',"anime-film":'🎌',mult:'🎨',"mult-serial":'🎪',"tvshow":'📡'}[e.type]||'🎬'}</span>${rLabel?`<div class="mc-r-badge ${rc}">${rLabel}</div>`:''}</div>
       <div class="mc-body">
         <div class="mc-type"><span class="type-pill ${tc}" style="font-size:10px">${ti} ${tn}</span></div>
         <div class="mc-title">${esc(e.name)}</div>
@@ -524,7 +524,7 @@ async function saveEntry() {
   const rating = parseInt(document.getElementById('fRating').value)||null;
   const fire = document.getElementById('fFire').checked;
   const type = document.getElementById('fType').value;
-  const emojiMap={film:'🎬',serial:'📺','anime-serial':'⛩️','anime-film':'🎌',mult:'🎨','mult-serial':'🎪'};
+  const emojiMap={film:'🎬',serial:'📺','anime-serial':'⛩️','anime-film':'🎌',mult:'🎨','mult-serial':'🎪','tvshow':'📡'};
   const entry = {
     name:      document.getElementById('fName').value.trim(),
     type, status:document.getElementById('fStatus').value,
@@ -704,7 +704,7 @@ function exportCSV() {
   
   const typeNames = {
     'film':'Фільм','serial':'Серіал','anime-serial':'Аніме Серіал',
-    'anime-film':'Аніме Фільм','mult':'Мультфільм','mult-serial':'Мультсеріал'
+    'anime-film':'Аніме Фільм','mult':'Мультфільм','mult-serial':'Мультсеріал','tvshow':'ТВ-шоу'
   };
   const statusNames = {
     'done':'Переглянуто','now':'Дивлюся','plan':'В планах','drop':'Кинув'
@@ -772,8 +772,8 @@ function renderCalendar() {
                       'Липень','Серпень','Вересень','Жовтень','Листопад','Грудень'];
   const dayNames = ['Пн','Вт','Ср','Чт','Пт','Сб','Нд'];
 
-  const typeEmoji = {'film':'🎬','serial':'📺','anime-serial':'⛩️','anime-film':'🎌','mult':'🎨','mult-serial':'🎪'};
-  const typeColor = {'film':'#00bcd4','serial':'#66bb6a','anime-serial':'#f06292','anime-film':'#ce93d8','mult':'#ffb74d','mult-serial':'#ffd54f'};
+  const typeEmoji = {'film':'🎬','serial':'📺','anime-serial':'⛩️','anime-film':'🎌','mult':'🎨','mult-serial':'🎪','tvshow':'📡'};
+  const typeColor = {'film':'#00bcd4','serial':'#66bb6a','anime-serial':'#f06292','anime-film':'#ce93d8','mult':'#ffb74d','mult-serial':'#ffd54f','tvshow':'#4dd0e1'};
 
   const firstDay = new Date(y, m, 1);
   const lastDay  = new Date(y, m+1, 0);
@@ -791,7 +791,7 @@ function renderCalendar() {
     if (!e.dateEnd && !e.dateStart) return;
     const dEnd   = e.dateEnd   ? new Date(e.dateEnd)   : null;
     const dStart = e.dateStart ? new Date(e.dateStart) : null;
-    const isRange = ['serial','anime-serial','mult-serial'].includes(e.type);
+    const isRange = ['serial','anime-serial','mult-serial','tvshow'].includes(e.type);
 
     if (isRange && dStart && dEnd && dStart.getTime() !== dEnd.getTime()) {
       const rStart = new Date(Math.max(dStart.getTime(), new Date(y,m,1).getTime()));
@@ -869,7 +869,7 @@ function renderNowWatching() {
   const nowItems = getEntries().filter(e => e.status === 'now');
   if (!nowItems.length) { banner.style.display = 'none'; return; }
 
-  const typeEmoji = {'film':'🎬','serial':'📺','anime-serial':'⛩️','anime-film':'🎌','mult':'🎨','mult-serial':'🎪'};
+  const typeEmoji = {'film':'🎬','serial':'📺','anime-serial':'⛩️','anime-film':'🎌','mult':'🎨','mult-serial':'🎪','tvshow':'📡'};
   
   const items = nowItems.map(e => {
     const emoji = typeEmoji[e.type] || '🎬';
@@ -964,7 +964,7 @@ function collectMonthHours() {
 function refreshMonthRows(saved) {
   const wrap = document.getElementById('monthHoursWrap'), list = document.getElementById('monthHoursList');
   if (!wrap || !list) return;
-  const isSerial = ['serial','anime-serial','mult-serial'].includes(document.getElementById('fType').value);
+  const isSerial = ['serial','anime-serial','mult-serial','tvshow'].includes(document.getElementById('fType').value);
   const months = mhMonths();
   const okStatus = ['done','now','drop'].includes(document.getElementById('fStatus').value);
   if (!isSerial || !okStatus || months.length < 2) { wrap.style.display = 'none'; list.innerHTML = ''; return; }
