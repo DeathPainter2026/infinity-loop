@@ -28,19 +28,42 @@ async function dbGetEntries() {
   if (!USE_SUPABASE || !SB) {
     return (localLoad()?.entries || []).filter(e => e.user_id === currentUser() || e.user_id === 'DeathPainter');
   }
-  // Supabase віддає максимум 1000 рядків за запит — тягнемо порціями
+  // Supabase віддає максимум 1000 рядків за запит — тягнемо порціями (з повторними спробами)
+  try {
+    const all = await dbFetchAllEntries();
+    const mapped = all.map(dbToEntry);
+    ilCacheSave(mapped);      // запасна копія на цьому пристрої
+    ilBannerHide();
+    return mapped;
+  } catch (e) {
+    logDbError('Завантаження записів', e);
+    const cached = ilCacheLoad();
+    if (cached) {
+      ilBannerShow('⚠ База не відповідає. Показано збережену копію (' + ilAgo(cached.t) + '). Зміни зараз не збережуться.', true);
+      return cached.entries;
+    }
+    ilBannerShow('⚠ База не відповідає, і збереженої копії на цьому пристрої ще немає.', true);
+    return [];
+  }
+}
+
+async function dbFetchAllEntries() {
   let all = [], from = 0;
   while (true) {
-    const { data, error } = await SB.from('entries')
-      .select('*')
-      .order('id', { ascending: false })
-      .range(from, from + 999);
-    if (error) { console.error(error); break; }
-    all = all.concat(data);
-    if (data.length < 1000) break;
+    let res = null;
+    for (let attempt = 0; attempt < 4; attempt++) {
+      try {
+        res = await SB.from('entries').select('*').order('id', { ascending: false }).range(from, from + 999);
+      } catch (e) { res = { error: e }; }
+      if (!res.error) break;
+      if (attempt < 3) await new Promise(r => setTimeout(r, 1500 * Math.pow(2, attempt)));   // 1.5с, 3с, 6с
+    }
+    if (res.error) throw res.error;
+    all = all.concat(res.data);
+    if (res.data.length < 1000) break;
     from += 1000;
   }
-  return all.map(dbToEntry);
+  return all;
 }
 
 async function dbAddEntry(entry) {
@@ -55,7 +78,7 @@ async function dbAddEntry(entry) {
   const row = entryToDb(entry);
   row.user_id = currentUser();
   const { data, error } = await SB.from('entries').insert(row).select().single();
-  if (error) { console.error(error); return null; }
+  if (error) { logDbError('Додавання запису', error, true); return null; }
   return dbToEntry(data);
 }
 
@@ -70,7 +93,7 @@ async function dbUpdateEntry(id, patch) {
   const row = entryToDb(patch);
   row.updated_at = new Date().toISOString();
   const { error } = await SB.from('entries').update(row).eq('id', id);
-  if (error) console.error(error);
+  if (error) logDbError('Оновлення запису', error, true);
 }
 
 async function dbDeleteEntry(id) {
@@ -82,7 +105,7 @@ async function dbDeleteEntry(id) {
     return;
   }
   const { error } = await SB.from('entries').delete().eq('id', id);
-  if (error) console.error(error);
+  if (error) logDbError('Видалення запису', error, true);
 }
 
 // ─── Row converters ───
@@ -141,7 +164,7 @@ async function dbGetGenres() {
     return localLoad()?.genres || [];
   }
   const { data, error } = await SB.from('genres').select('name').order('name');
-  if (error) return [];
+  if (error) { logDbError('Завантаження жанрів', error); return []; }
   return data.map(r => r.name);
 }
 

@@ -183,13 +183,14 @@ function openSettings() {
   renderGenreList();
   renderThemeSettings();
   renderChangelog();
+  if (typeof renderDiagPanel === 'function') renderDiagPanel();
   document.getElementById('settingsModal').classList.add('open');
 }
 
 function stTab(panel, el) {
   document.querySelectorAll('.stt').forEach(b => b.classList.remove('active'));
   el.classList.add('active');
-  ['general','genres','users','vibe','omdb','themes','log'].forEach(p => {
+  ['general','genres','users','vibe','omdb','themes','log','diag'].forEach(p => {
     const el2 = document.getElementById('st' + p.charAt(0).toUpperCase() + p.slice(1));
     if (el2) el2.style.display = p === panel ? '' : 'none';
   });
