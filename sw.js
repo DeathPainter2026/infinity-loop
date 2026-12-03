@@ -1,11 +1,12 @@
 // ∞ Infinity Loop — Service Worker
-const CACHE = 'il-v23';
+const CACHE = 'il-v24';
 const STATIC = [
   '/',
   '/index.html',
   '/css/main.css',
   '/css/themes.css',
   '/js/config.js',
+  '/js/diag.js',
   '/js/db.js',
   '/js/data.js',
   '/js/auth.js',
@@ -30,8 +31,7 @@ self.addEventListener('activate', e => {
 
 self.addEventListener('fetch', e => {
   if (e.request.url.includes('supabase.co')) {
-    e.respondWith(fetch(e.request).catch(() => new Response('[]')));
-    return;
+    return;   // запити до бази йдуть напряму: збій має бути видимим, а не підміненим на порожній список
   }
   if (e.request.method !== 'GET') return;
   // Спочатку мережа (завжди свіжа версія), кеш — лише коли немає інтернету
