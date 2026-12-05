@@ -192,3 +192,22 @@ async function copyDiagReport() {
   try { await navigator.clipboard.writeText(txt); alert('Звіт скопійовано. Встав його в чат.'); }
   catch (e) { prompt('Скопіюй звіт вручну:', txt); }
 }
+
+// ─── ІНДИКАТОР СИНХРОНІЗАЦІЇ (маленька плашка внизу) ───
+function ilSync(state) {
+  let el = document.getElementById('ilSync');
+  if (!el) {
+    el = document.createElement('div');
+    el.id = 'ilSync';
+    el.style.cssText = 'position:fixed;right:12px;bottom:12px;z-index:99998;padding:6px 12px;border-radius:999px;' +
+      'font-size:12px;background:rgba(30,30,30,.92);color:#fff;border:1px solid rgba(255,255,255,.2);' +
+      'box-shadow:0 2px 8px rgba(0,0,0,.4);transition:opacity .3s;pointer-events:none';
+    (document.body || document.documentElement).appendChild(el);
+  }
+  clearTimeout(el._t);
+  el.style.opacity = '1';
+  if (state === 'loading') el.textContent = '↻ Оновлюю дані…';
+  else if (state === 'ok') { el.textContent = '✓ Дані оновлено'; el._t = setTimeout(() => { el.style.opacity = '0'; }, 2000); }
+  else if (state === 'fail') { el.textContent = '⚠ Не вдалося оновити'; el._t = setTimeout(() => { el.style.opacity = '0'; }, 4000); }
+  else el.style.opacity = '0';
+}

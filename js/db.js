@@ -33,10 +33,12 @@ async function dbGetEntries() {
     const all = await dbFetchAllEntries();
     const mapped = all.map(dbToEntry);
     ilCacheSave(mapped);      // запасна копія на цьому пристрої
+    window._ilLastLoadFailed = false;
     ilBannerHide();
     return mapped;
   } catch (e) {
     logDbError('Завантаження записів', e);
+    window._ilLastLoadFailed = true;
     const cached = ilCacheLoad();
     if (cached) {
       ilBannerShow('⚠ База не відповідає. Показано збережену копію (' + ilAgo(cached.t) + '). Зміни зараз не збережуться.', true);
@@ -333,6 +335,7 @@ async function loadAll() {
     window._cache.users    = [];
     // 2) свіже підтягуємо у фоні
     const startedAt = Date.now();
+    ilSync('loading');
     loadAllFresh().then(fresh => {
       if (window._ilBgToken && window._ilBgToken !== startedAt) return;   // є новіше оновлення
       const wroteMeanwhile = (window._ilWriteTs || 0) > startedAt;       // користувач щось змінив, поки вантажилось
@@ -343,7 +346,8 @@ async function loadAll() {
       window._cache.vibes    = fresh.vibes;
       metaCacheSave();
       rerenderAfterRefresh();
-    }).catch(e => logDbError('Фонове оновлення', e));
+      ilSync(window._ilLastLoadFailed ? 'fail' : 'ok');
+    }).catch(e => { logDbError('Фонове оновлення', e); ilSync('fail'); });
     window._ilBgToken = startedAt;
     return;
   }
