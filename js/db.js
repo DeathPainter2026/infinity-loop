@@ -283,7 +283,20 @@ async function dbUpdateAdminPass(newPass) {
 // =============================================
 window._cache = { entries: [], genres: [], settings: {}, users: [] };
 
-async function loadAll() {
+// Миттєвий старт: якщо на пристрої є збережена копія, показуємо її одразу,
+// а свіжі дані підтягуємо у фоні (навіть якщо база відповідає повільно).
+function metaCacheKey() { return 'il_meta_cache_' + currentUser(); }
+function metaCacheLoad() {
+  try { return JSON.parse(localStorage.getItem(metaCacheKey()) || 'null'); } catch (e) { return null; }
+}
+function metaCacheSave() {
+  try {
+    const c = window._cache;
+    localStorage.setItem(metaCacheKey(), JSON.stringify({ genres: c.genres, settings: c.settings, vibes: c.vibes, t: Date.now() }));
+  } catch (e) {}
+}
+
+async function loadAllFresh() {
   const [entries, genres, settings, users, vibes] = await Promise.all([
     dbGetEntries(),
     dbGetGenres(),
@@ -291,27 +304,78 @@ async function loadAll() {
     dbGetUsers(),
     dbGetVibes(),
   ]);
-  window._cache.entries  = entries;
-  window._cache.genres   = genres;
-  window._cache.settings = settings;
-  window._cache.users    = users;
-  window._cache.vibes    = vibes;
+  return { entries, genres, settings, users, vibes };
+}
+
+function rerenderAfterRefresh() {
+  try {
+    refreshGenreFilters();
+    refreshYearFilter();
+    if (typeof updateYearBanner === 'function') updateYearBanner();
+    const vis = id => { const el = document.getElementById(id); return el && el.style.display !== 'none'; };
+    if (vis('analyticsPage') && typeof renderAnalytics === 'function') renderAnalytics();
+    else if (vis('comparePage') && typeof renderCompare === 'function') renderCompare();
+    else if (vis('wrappedPage') && typeof renderWrapped === 'function') renderWrapped();
+    else if (typeof render === 'function') render();
+  } catch (e) { logDbError('Оновлення екрана', e); }
+}
+
+async function loadAll() {
+  const cachedEntries = (USE_SUPABASE && SB && typeof ilCacheLoad === 'function') ? ilCacheLoad() : null;
+  const cachedMeta = cachedEntries ? metaCacheLoad() : null;
+
+  if (cachedEntries && cachedMeta) {
+    // 1) показуємо збережене одразу
+    window._cache.entries  = cachedEntries.entries;
+    window._cache.genres   = cachedMeta.genres   || [];
+    window._cache.settings = cachedMeta.settings || {};
+    window._cache.vibes    = cachedMeta.vibes    || [];
+    window._cache.users    = [];
+    // 2) свіже підтягуємо у фоні
+    const startedAt = Date.now();
+    loadAllFresh().then(fresh => {
+      if (window._ilBgToken && window._ilBgToken !== startedAt) return;   // є новіше оновлення
+      const wroteMeanwhile = (window._ilWriteTs || 0) > startedAt;       // користувач щось змінив, поки вантажилось
+      if (!wroteMeanwhile) window._cache.entries = fresh.entries;
+      window._cache.genres   = fresh.genres;
+      window._cache.settings = fresh.settings;
+      window._cache.users    = fresh.users;
+      window._cache.vibes    = fresh.vibes;
+      metaCacheSave();
+      rerenderAfterRefresh();
+    }).catch(e => logDbError('Фонове оновлення', e));
+    window._ilBgToken = startedAt;
+    return;
+  }
+
+  const fresh = await loadAllFresh();
+  window._cache.entries  = fresh.entries;
+  window._cache.genres   = fresh.genres;
+  window._cache.settings = fresh.settings;
+  window._cache.users    = fresh.users;
+  window._cache.vibes    = fresh.vibes;
+  if (USE_SUPABASE && SB) metaCacheSave();
 }
 
 // Sync helpers that update cache + DB
 async function syncAddEntry(entry) {
+  window._ilWriteTs = Date.now();
   const saved = await dbAddEntry(entry);
-  if (saved) window._cache.entries.unshift(saved);
+  if (saved) { window._cache.entries.unshift(saved); ilCacheSave(window._cache.entries); }
   return saved;
 }
 async function syncUpdateEntry(id, patch) {
+  window._ilWriteTs = Date.now();
   await dbUpdateEntry(id, patch);
   const idx = window._cache.entries.findIndex(e => e.id === id);
   if (idx !== -1) window._cache.entries[idx] = { ...window._cache.entries[idx], ...patch };
+  ilCacheSave(window._cache.entries);
 }
 async function syncDeleteEntry(id) {
+  window._ilWriteTs = Date.now();
   await dbDeleteEntry(id);
   window._cache.entries = window._cache.entries.filter(e => e.id !== id);
+  ilCacheSave(window._cache.entries);
 }
 async function syncAddGenre(name) {
   await dbAddGenre(name);
