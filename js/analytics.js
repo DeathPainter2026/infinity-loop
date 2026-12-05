@@ -146,13 +146,7 @@ function cardTypesSummary(entries) {
 }
 
 
-// Helper: get total minutes for an entry (uses monthHours if available)
-function entryTotalMins(e) {
-  if (e.monthHours && Object.keys(e.monthHours).length > 0) {
-    return Object.values(e.monthHours).reduce((a,b) => a+b, 0);
-  }
-  return parseDurationMinutes(e.dur || '');
-}
+// entryTotalMins() визначена в data.js
 
 
 // ===== TOP RATED FILMS =====

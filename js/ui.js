@@ -548,9 +548,6 @@ async function saveEntry() {
   render();
 }
 
-// Also patch fetchOMDB to set genres via _selectedGenres
-const _origFetchOMDB = fetchOMDB;
-
 // ===== OMDB GENRE TRANSLATION =====
 const OMDB_GENRES = {
   'Action': 'Екшн',
@@ -682,6 +679,7 @@ async function confirmDelete() {
 // ===== YEAR FILTER =====
 function setYearFilter(val) {
   _yearFilter = val;
+  window._vibeYearTouched = true;   // користувач сам обрав рік
   window._currentVibeYear = val === 'all' ? 'all' : parseInt(val);
   render();
 }

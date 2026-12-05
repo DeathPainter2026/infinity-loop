@@ -311,6 +311,7 @@ async function loadAllFresh() {
 
 function rerenderAfterRefresh() {
   try {
+    if (!window._vibeYearTouched && typeof pickVibeYear === 'function') window._currentVibeYear = pickVibeYear();
     refreshGenreFilters();
     refreshYearFilter();
     if (typeof updateYearBanner === 'function') updateYearBanner();
