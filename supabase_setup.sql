@@ -66,7 +66,7 @@ on conflict do nothing;
 
 -- 7. Адмін користувач (зміни пароль якщо хочеш)
 insert into users (login, pass, role) values
-  ('DeathPainter', 'Reckless2015', 'admin')
+  ('DeathPainter', 'ЗАМІНИ_НА_СВІЙ_ПАРОЛЬ', 'admin')
 on conflict do nothing;
 
 -- Done!
