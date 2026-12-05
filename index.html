@@ -518,43 +518,17 @@ function initSupabase() {
 }
 </script>
 <script src="js/diag.js?v=2"></script>
-<script src="js/db.js?v=9"></script>
+<script src="js/db.js?v=10"></script>
 <script src="js/data.js?v=6"></script>
-<script src="js/changelog.js?v=12"></script>
+<script src="js/changelog.js?v=13"></script>
 <script src="js/auth.js?v=8"></script>
-<script src="js/ui.js?v=14"></script>
-<script src="js/analytics.js?v=15"></script>
-<script src="js/app.js?v=4"></script>
+<script src="js/ui.js?v=15"></script>
+<script src="js/analytics.js?v=16"></script>
+<script src="js/app.js?v=5"></script>
 <script>
 if ('serviceWorker' in navigator) {
   navigator.serviceWorker.register('/sw.js').catch(() => {});
 }
-</script>
-<script>
-// Patch startApp to always update vibe banner after data loads
-const _origStartApp = typeof startApp !== 'undefined' ? startApp : null;
-document.addEventListener('DOMContentLoaded', () => {
-  // Override startApp to inject vibe year setup
-  const _waitForStartApp = setInterval(() => {
-    if (typeof startApp !== 'undefined' && typeof loadAll !== 'undefined') {
-      clearInterval(_waitForStartApp);
-      const _origStart = startApp;
-      window.startApp = async function(user) {
-        _origStart(user);
-        // After render, force vibe banner update
-        setTimeout(async () => {
-          try {
-            const vibes = await dbGetVibes();
-            window._cache.vibes = vibes;
-            const curY = new Date().getFullYear();
-            window._currentVibeYear = vibes.some(v=>v.year===curY) ? curY : (vibes[0]?.year || curY);
-            updateYearBanner();
-          } catch(e) {}
-        }, 500);
-      };
-    }
-  }, 50);
-});
 </script>
 
 <script>
@@ -582,6 +556,7 @@ function exportJSON() {
   a.href = URL.createObjectURL(blob);
   a.download = 'infinity-loop-backup-'+new Date().toISOString().slice(0,10)+'.json';
   a.click();
+  try { localStorage.setItem('il_last_export', String(Date.now())); localStorage.removeItem('il_export_snooze'); } catch(e) {}
   closeModal('exportModal');
 }
 </script>
@@ -632,56 +607,7 @@ document.addEventListener('DOMContentLoaded', () => {
 </script>
 
 
-<script>
-document.addEventListener('DOMContentLoaded', () => {
-  const _wait = setInterval(() => {
-    if (typeof getMonthlyHours !== 'undefined' && typeof parseDurationMinutes !== 'undefined') {
-      clearInterval(_wait);
-
-      // (getMonthlyHours тепер береться з js/analytics.js)
-
-      // Override entryTotalMins helper
-      window.entryTotalMins = function(e) {
-        if (e.monthHours && Object.keys(e.monthHours).length > 0) {
-          return Object.values(e.monthHours).reduce((a,b) => a+b, 0);
-        }
-        return parseDurationMinutes(e.dur || '');
-      };
-
-            console.log('Analytics helpers patched with monthHours support');
-    }
-  }, 100);
-});
-</script>
 
 
-<script>
-document.addEventListener('DOMContentLoaded', () => {
-  const _waitKPI = setInterval(() => {
-    if (typeof calcStats !== 'undefined' && typeof entryTotalMins !== 'undefined') {
-      clearInterval(_waitKPI);
-      window.calcStats = function(entries) {
-        const ratings = entries.filter(e => e.rating).map(e => parseInt(e.rating));
-        const avg = ratings.length ? (ratings.reduce((a,b)=>a+b,0)/ratings.length).toFixed(1) : '—';
-        const fire = entries.filter(e => e.fire).length;
-        const plan = entries.filter(e => e.status === 'plan').length;
-        let totalMin = 0;
-        entries.filter(e => e.status === 'done').forEach(e => { totalMin += entryTotalMins(e); });
-        const totalH = Math.floor(totalMin / 60);
-        const totalM = totalMin % 60;
-        return {
-          total: entries.length, avg, fire, plan, totalMin,
-          hoursStr: `${totalH}:${String(totalM).padStart(2,'0')}`,
-          daysStr: (totalMin / 60 / 24).toFixed(1),
-        };
-      };
-      console.log('calcStats patched with monthHours support');
-      // Re-run KPI with patched calcStats
-      if (typeof updateKPI === 'function') updateKPI();
-      if (typeof render === 'function') render();
-    }
-  }, 150);
-});
-</script>
 
 </body>
