@@ -126,7 +126,7 @@ function cardTypesSummary(entries) {
           <span style="font-size:12px">${t.label}</span>
         </div>
       </td>
-      <td style="padding:8px 16px;text-align:center;font-family:'JetBrains Mono',monospace;font-size:13px;font-weight:700;color:${t.color}">${items.length}</td>
+      <td style="padding:8px 16px;text-align:center;font-family:'JetBrains Mono',monospace;font-size:13px;font-weight:700;color:${t.color}">${countTitles(items)}</td>
       <td style="padding:8px 10px;text-align:right;font-family:'JetBrains Mono',monospace;font-size:12px;color:var(--muted2);white-space:nowrap">${durStr}${extra}</td>
     </tr>`;
   }).filter(Boolean).join('');
@@ -289,7 +289,7 @@ function cardFunFacts(entries) {
     return `<div style="display:flex;align-items:center;gap:8px;padding:5px 0;border-bottom:1px solid var(--border)">
       <div style="width:8px;height:8px;border-radius:50%;background:${t.color};flex-shrink:0;box-shadow:0 0 4px ${t.color}"></div>
       <span style="flex:1;font-size:12px">${t.label}</span>
-      <span style="font-family:'JetBrains Mono',monospace;font-size:12px;color:${t.color};font-weight:600">${items.length}</span>
+      <span style="font-family:'JetBrains Mono',monospace;font-size:12px;color:${t.color};font-weight:600">${countTitles(items)}</span>
       <span style="font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--muted2);min-width:50px;text-align:right">${durStr}${extra}</span>
     </div>`;
   }).filter(Boolean).join('');
