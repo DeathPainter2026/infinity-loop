@@ -309,6 +309,7 @@
     <div class="modal-bd">
       <input type="hidden" id="fId">
       <div class="omdb-hint-row">◎ Введи назву і натисни Tab — IMDb, рік і жанри підтягнуться автоматично</div>
+      <div class="fg"><label class="fl">Група <span style="color:var(--muted2);font-weight:400">(необовʼязково: одне аніме з різними назвами сезонів)</span></label><input class="fi" id="fSeries" type="text" list="seriesList" placeholder="Напр.: Темний дворецький"><datalist id="seriesList"></datalist></div>
       <div class="f2">
         <div class="fg"><label class="fl">Назва</label><input class="fi" id="fName" type="text" placeholder="Назва..." onblur="fetchOMDB()"></div>
         <div class="fg"><label class="fl">Тип</label>
@@ -409,6 +410,7 @@
         <button class="stt" onclick="stTab('omdb',this)">OMDB API</button>
         <button class="stt" onclick="stTab('themes',this)">Теми</button>
         <button class="stt" onclick="stTab('log',this)">Історія змін</button>
+        <button class="stt" onclick="stTab('groups',this)">Групи</button>
         <button class="stt" onclick="stTab('diag',this)">Діагностика</button>
       </div>
       <div id="stGeneral" class="st-panel">
@@ -452,6 +454,9 @@
       </div>
       <div id="stLog" class="st-panel" style="display:none">
         <div id="changelogList" style="max-height:55vh;overflow:auto"></div>
+      </div>
+      <div id="stGroups" class="st-panel" style="display:none;max-height:65vh;overflow:auto">
+        <div id="grpRoot"></div>
       </div>
       <div id="stDiag" class="st-panel" style="display:none">
         <p style="font-size:12px;color:var(--muted2);margin-bottom:10px">Перевіряє зв'язок із базою даних. Якщо сайт не вантажиться або щось зникло, натисни «Перевірити» і скопіюй звіт.</p>
@@ -518,11 +523,12 @@ function initSupabase() {
 }
 </script>
 <script src="js/diag.js?v=2"></script>
-<script src="js/db.js?v=10"></script>
-<script src="js/data.js?v=6"></script>
-<script src="js/changelog.js?v=13"></script>
-<script src="js/auth.js?v=8"></script>
-<script src="js/ui.js?v=15"></script>
+<script src="js/db.js?v=11"></script>
+<script src="js/data.js?v=8"></script>
+<script src="js/changelog.js?v=15"></script>
+<script src="js/auth.js?v=9"></script>
+<script src="js/ui.js?v=16"></script>
+<script src="js/groups.js?v=1"></script>
 <script src="js/analytics.js?v=16"></script>
 <script src="js/app.js?v=5"></script>
 <script>
