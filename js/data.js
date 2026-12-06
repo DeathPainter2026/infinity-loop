@@ -13,16 +13,33 @@ function esc(s) {
 const SERIAL_TYPES = ['serial','anime-serial','mult-serial','tvshow'];
 function seriesBase(name) {
   let s = String(name || '').toLowerCase().trim();
+  // "Назва: Сезон 3. Підназва", "Назва (season 3)": усе до слова «Сезон N» і є назвою серіалу
+  const m = s.match(/^(.*?)[\s,:;–—.\-]*\(?\s*(?:сезон|season|sezon)\s*\.?\s*№?\s*\d+/i);
+  if (m && m[1].trim()) return m[1].trim();
   s = s.replace(/^\s*(?:сезон|season)\s*\d+\s*[-–—:,.]*\s*/i, '')                          // "Сезон 12 — Назва"
-       .replace(/[\s,:;–—-]*\(?\s*(?:сезон|season|sezon)\s*\.?\s*№?\s*\d+\s*\)?\s*$/i, '')    // "Назва: Сезон 12", "(season 3)"
        .replace(/[\s,:;–—-]*\(?\s*\d+\s*-?\s*(?:й|ий|го)?\s*(?:сезон|season)\s*\)?\s*$/i, '') // "Назва 12 сезон", "12-й сезон"
        .replace(/[\s,:;–—-]+s\s*\d+\s*$/i, '');                                              // "Назва S12"
   return s.trim();
 }
+// Правила, за якими записи рахуються як один тайтл:
+//  1) ручна група (поле «Група»);
+//  2) у назві є «Сезон N» (будь-який тип): назва = текст до нього;
+//  3) для серіалів/аніме-серіалів/мультсеріалів/ТВ-шоу: текст до першої двокрапки
+//     («Брама Штейна: Нуль» і «Брама Штейна» = одне).
 function seriesKey(e) {
-  if (!SERIAL_TYPES.includes(e.type)) return 'e' + e.id;
-  if (e.imdbId) return 's:' + e.imdbId;
-  return 's:' + e.type + ':' + (seriesBase(e.name) || String(e.name || '').toLowerCase());
+  if (e.series) return 'g:' + String(e.series).trim().toLowerCase();
+  const isSerial = SERIAL_TYPES.includes(e.type);
+  const lower = String(e.name || '').toLowerCase().trim();
+  let base = seriesBase(e.name);
+  const hasMarker = !!base && base !== lower;
+  if (!isSerial && !hasMarker) return 'e' + e.id;
+  if (isSerial && e.imdbId) return 's:' + e.imdbId;
+  base = base || lower;
+  if (isSerial && !hasMarker) {
+    const i = base.indexOf(':');
+    if (i >= 3) base = base.slice(0, i).trim();
+  }
+  return 's:' + base;
 }
 function countTitles(list) { return new Set(list.map(seriesKey)).size; }
 
