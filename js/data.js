@@ -21,27 +21,43 @@ function seriesBase(name) {
        .replace(/[\s,:;–—-]+s\s*\d+\s*$/i, '');                                              // "Назва S12"
   return s.trim();
 }
-// Правила, за якими записи рахуються як один тайтл:
-//  1) ручна група (поле «Група»);
-//  2) у назві є «Сезон N» (будь-який тип): назва = текст до нього;
-//  3) для серіалів/аніме-серіалів/мультсеріалів/ТВ-шоу: текст до першої двокрапки
-//     («Брама Штейна: Нуль» і «Брама Штейна» = одне).
-function seriesKey(e) {
-  if (e.series) return 'g:' + String(e.series).trim().toLowerCase();
+// Правила, за якими записи рахуються як ОДИН тайтл. Записи зʼєднуються, якщо збігається хоча б одне:
+//  1) ручна група (поле «Група»): діє окремо від усіх інших правил;
+//  2) назва серіалу: у назві є «Сезон N» (будь-який тип) → текст до нього;
+//     для серіалів/аніме-серіалів/мультсеріалів/ТВ-шоу ще й текст до першої двокрапки;
+//  3) той самий IMDb ID (лише серіали).
+function seriesTokens(e) {
+  if (e.series) return ['g:' + String(e.series).trim().toLowerCase()];
   const isSerial = SERIAL_TYPES.includes(e.type);
   const lower = String(e.name || '').toLowerCase().trim();
   let base = seriesBase(e.name);
   const hasMarker = !!base && base !== lower;
-  if (!isSerial && !hasMarker) return 'e' + e.id;
-  if (isSerial && e.imdbId) return 's:' + e.imdbId;
+  if (!isSerial && !hasMarker) return ['e' + e.id];
   base = base || lower;
   if (isSerial && !hasMarker) {
     const i = base.indexOf(':');
     if (i >= 3) base = base.slice(0, i).trim();
   }
-  return 's:' + base;
+  const t = ['s:' + base];
+  if (isSerial && e.imdbId) t.push('i:' + e.imdbId);
+  return t;
 }
-function countTitles(list) { return new Set(list.map(seriesKey)).size; }
+function seriesKey(e) { return seriesTokens(e)[0]; }
+function countTitles(list) {
+  const parent = new Map();
+  const find = x => { while (parent.get(x) !== x) { parent.set(x, parent.get(parent.get(x))); x = parent.get(x); } return x; };
+  const roots = [];
+  list.forEach(e => {
+    const t = seriesTokens(e);
+    t.forEach(x => { if (!parent.has(x)) parent.set(x, x); });
+    for (let i = 1; i < t.length; i++) {
+      const ra = find(t[0]), rb = find(t[i]);
+      if (ra !== rb) parent.set(ra, rb);
+    }
+    roots.push(t[0]);
+  });
+  return new Set(roots.map(find)).size;
+}
 
 // ─── Getters from cache ───
 function getEntries()  { return window._cache?.entries  || []; }

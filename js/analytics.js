@@ -699,11 +699,11 @@ function yearStats(y) {
   });
   list.forEach(e => {
     cnt[new Date(e.dateEnd || e.dateStart).getMonth()]++;
-    (tset[e.type] = tset[e.type] || new Set()).add(seriesKey(e));
-    types[e.type] = tset[e.type].size;
+    tset[e.type] = 1;
     sn[e.type] = (sn[e.type] || 0) + (parseInt(e.seasons) || 0);
     ep[e.type] = (ep[e.type] || 0) + (parseInt(e.episodes) || 0);
   });
+  Object.keys(tset).forEach(t => { types[t] = countTitles(list.filter(e => e.type === t)); });
   const maxC = Math.max(...cnt);
   return {
     count: countTitles(list),
