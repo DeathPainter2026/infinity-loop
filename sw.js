@@ -1,5 +1,5 @@
 // ∞ Infinity Loop — Service Worker
-const CACHE = 'il-v24';
+const CACHE = 'il-v26';
 const STATIC = [
   '/',
   '/index.html',
@@ -7,6 +7,8 @@ const STATIC = [
   '/css/themes.css',
   '/js/config.js',
   '/js/diag.js',
+  '/js/groups.js',
+  '/js/fx-newyear.js',
   '/js/db.js',
   '/js/data.js',
   '/js/auth.js',
