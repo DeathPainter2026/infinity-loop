@@ -33,6 +33,13 @@
       'background:rgba(20,6,6,.78);color:#ffe08a;border:1px solid rgba(255,200,61,.5);backdrop-filter:blur(4px);' +
       'box-shadow:0 0 10px rgba(255,200,61,.25)}' +
       '#nyPill:hover{background:rgba(60,14,14,.9)}' +
+      '#nyTree{position:absolute;left:12px;right:12px;pointer-events:none;z-index:0;opacity:.96}' +
+      '#nyTree .ny-light{animation:nyTw 2.2s ease-in-out infinite}' +
+      '#nyTree .ny-star{animation:nyStar 2.6s ease-in-out infinite;transform-origin:100px 24px}' +
+      '#nyTree .ny-spark{animation:nySp 3s ease-in-out infinite;transform-box:fill-box;transform-origin:center}' +
+      '#nyTree.still *{animation:none!important}' +
+      '@keyframes nyStar{0%,100%{filter:drop-shadow(0 0 3px #ffd23d)}50%{filter:drop-shadow(0 0 11px #fff2a8)}}' +
+      '@keyframes nySp{0%,100%{opacity:.15;transform:scale(.6)}50%{opacity:1;transform:scale(1.15)}}' +
       '@media(max-width:900px){#nyPill{bottom:76px}}' +
       '@media(max-width:600px){#nyPill{font-size:10px;padding:2px 9px}}' +
       '';
@@ -192,11 +199,100 @@
     cancelAnimationFrame(fwRAF); fwRAF = requestAnimationFrame(fwFrame);
   }
 
+
+  // ─── ЯЛИНКА В САЙДБАРІ ───
+  var tree = null, treeTimer = 0;
+  function starPts(cx, cy, R, r) {
+    var pts = [];
+    for (var i = 0; i < 10; i++) {
+      var a = -Math.PI / 2 + i * Math.PI / 5, rad = i % 2 ? r : R;
+      pts.push((cx + Math.cos(a) * rad).toFixed(1) + ',' + (cy + Math.sin(a) * rad).toFixed(1));
+    }
+    return pts.join(' ');
+  }
+  function qpt(x0, y0, cx, cy, x1, y1, t) {
+    var u = 1 - t;
+    return [u * u * x0 + 2 * u * t * cx + t * t * x1, u * u * y0 + 2 * u * t * cy + t * t * y1];
+  }
+  function treeSVG() {
+    var g = '';
+    g += '<defs><linearGradient id="nyG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1f8a45"/><stop offset="1" stop-color="#0c4a24"/></linearGradient></defs>';
+    g += '<ellipse cx="100" cy="236" rx="86" ry="8" fill="rgba(255,255,255,.88)"/>';
+    g += '<rect x="91" y="198" width="18" height="34" rx="2" fill="#5a3a1e"/>';
+    // яруси
+    g += '<path d="M100 104 L170 198 Q100 214 30 198 Z" fill="url(#nyG)" stroke="#0a3a1c" stroke-width="1"/>';
+    g += '<path d="M100 66 L153 146 Q100 160 47 146 Z" fill="url(#nyG)" stroke="#0a3a1c" stroke-width="1"/>';
+    g += '<path d="M100 32 L139 100 Q100 112 61 100 Z" fill="url(#nyG)" stroke="#0a3a1c" stroke-width="1"/>';
+    // сніг на гілках
+    g += '<path d="M30 198 Q42 190 54 197 Q66 190 78 198" fill="none" stroke="rgba(255,255,255,.75)" stroke-width="2.2" stroke-linecap="round"/>';
+    g += '<path d="M122 197 Q134 190 146 197 Q158 190 170 198" fill="none" stroke="rgba(255,255,255,.75)" stroke-width="2.2" stroke-linecap="round"/>';
+    g += '<path d="M47 146 Q58 139 68 145" fill="none" stroke="rgba(255,255,255,.75)" stroke-width="2.2" stroke-linecap="round"/>';
+    g += '<path d="M132 145 Q143 139 153 146" fill="none" stroke="rgba(255,255,255,.75)" stroke-width="2.2" stroke-linecap="round"/>';
+    // гірлянди з вогниками
+    var gl = [[64, 100, 100, 118, 136, 100], [50, 146, 100, 168, 150, 146], [34, 198, 100, 224, 166, 198]];
+    var ci = 0, lights = '';
+    gl.forEach(function (c) {
+      g += '<path d="M' + c[0] + ' ' + c[1] + ' Q' + c[2] + ' ' + c[3] + ' ' + c[4] + ' ' + c[5] + '" fill="none" stroke="#ffd23d" stroke-width="1.3" opacity=".9"/>';
+      for (var k = 1; k <= 5; k++) {
+        var pt = qpt(c[0], c[1], c[2], c[3], c[4], c[5], k / 6), col = COLORS[ci++ % COLORS.length];
+        lights += '<circle class="ny-light" cx="' + pt[0].toFixed(1) + '" cy="' + pt[1].toFixed(1) + '" r="2.8" style="color:' + col + ';fill:' + col +
+                  ';animation-delay:' + (-(Math.random() * 2.4)).toFixed(2) + 's"/>';
+      }
+    });
+    g += lights;
+    // іграшки
+    var balls = [[96, 70, '#e53935'], [111, 88, '#ffc83d'], [84, 124, '#4da6ff'], [118, 128, '#e53935'], [100, 150, '#ffc83d'],
+                 [64, 178, '#ffc83d'], [100, 188, '#e53935'], [138, 174, '#4da6ff'], [82, 162, '#ff7bd5'], [122, 160, '#3ddc7a']];
+    balls.forEach(function (b) {
+      g += '<line x1="' + b[0] + '" y1="' + (b[1] - 8) + '" x2="' + b[0] + '" y2="' + (b[1] - 5) + '" stroke="#ffd23d" stroke-width="1"/>' +
+           '<circle cx="' + b[0] + '" cy="' + b[1] + '" r="5.4" fill="' + b[2] + '" stroke="rgba(0,0,0,.35)" stroke-width=".6"/>' +
+           '<circle cx="' + (b[0] - 1.8) + '" cy="' + (b[1] - 1.8) + '" r="1.5" fill="rgba(255,255,255,.85)"/>';
+    });
+    // подарунки
+    g += '<rect x="34" y="214" width="30" height="20" rx="2" fill="#d32f2f"/><rect x="47" y="214" width="4" height="20" fill="#ffd23d"/><rect x="34" y="222" width="30" height="3.5" fill="#ffd23d"/>' +
+         '<rect x="62" y="223" width="19" height="11" rx="2" fill="#ffc83d"/><rect x="69.5" y="223" width="3.5" height="11" fill="#d32f2f"/>' +
+         '<rect x="132" y="212" width="32" height="22" rx="2" fill="#1976d2"/><rect x="146" y="212" width="4" height="22" fill="#fff"/><rect x="132" y="221" width="32" height="3.5" fill="#fff"/>' +
+         '<rect x="162" y="224" width="17" height="10" rx="2" fill="#8e24aa"/><rect x="169" y="224" width="3.2" height="10" fill="#ffd23d"/>';
+    // зірка
+    g += '<polygon class="ny-star" points="' + starPts(100, 24, 15, 6.5) + '" fill="#ffd23d" stroke="#fff2a8" stroke-width="1"/>';
+    // іскри
+    [[26, 70], [176, 90], [162, 34], [22, 160], [180, 170]].forEach(function (p) {
+      g += '<path class="ny-spark" d="M' + p[0] + ' ' + (p[1] - 5) + ' L' + (p[0] + 1.3) + ' ' + (p[1] - 1.3) + ' L' + (p[0] + 5) + ' ' + p[1] + ' L' + (p[0] + 1.3) + ' ' + (p[1] + 1.3) +
+           ' L' + p[0] + ' ' + (p[1] + 5) + ' L' + (p[0] - 1.3) + ' ' + (p[1] + 1.3) + ' L' + (p[0] - 5) + ' ' + p[1] + ' L' + (p[0] - 1.3) + ' ' + (p[1] - 1.3) +
+           ' Z" fill="#fff" style="animation-delay:' + (-(Math.random() * 3)).toFixed(2) + 's"/>';
+    });
+    return '<svg viewBox="0 0 200 244" width="100%" height="100%" preserveAspectRatio="xMidYMax meet" xmlns="http://www.w3.org/2000/svg">' + g + '</svg>';
+  }
+  function placeTree() {
+    if (!tree) return;
+    var sb = document.querySelector('.sidebar');
+    var footer = sb && sb.querySelector('.sidebar-footer'), nav = sb && sb.querySelector('.sidebar-nav');
+    if (!sb || !footer || !nav || sb.classList.contains('collapsed') || sb.offsetWidth < 150 || !sb.offsetParent && getComputedStyle(sb).position !== 'fixed') { tree.style.display = 'none'; return; }
+    var sr = sb.getBoundingClientRect(), fr = footer.getBoundingClientRect();
+    var last = nav.lastElementChild, lastBottom = last ? last.getBoundingClientRect().bottom : sr.top + 120;
+    var avail = fr.top - lastBottom - 14;
+    if (avail < 110) { tree.style.display = 'none'; return; }
+    tree.style.display = '';
+    tree.style.height = Math.min(avail, 360) + 'px';
+    tree.style.bottom = Math.round(sr.bottom - fr.top + 6) + 'px';
+    tree.classList.toggle('still', !fxOn());
+  }
+  function startTree() {
+    if (tree) { placeTree(); return; }
+    var sb = document.querySelector('.sidebar'); if (!sb) return;
+    tree = document.createElement('div'); tree.id = 'nyTree';
+    tree.innerHTML = treeSVG();
+    sb.appendChild(tree);
+    placeTree();
+    treeTimer = setInterval(placeTree, 1500);
+  }
+  function stopTree() { clearInterval(treeTimer); if (tree) tree.remove(); tree = null; }
+
   // ─── КЕРУВАННЯ ───
   window.nyFxSync = function () {
     injectStyle();
     var on = themeOn();
-    if (on) startPill(); else stopPill();
+    if (on) { startPill(); startTree(); } else { stopPill(); stopTree(); }
     if (on && fxOn()) { startSnow(); startGarland(); }
     else { stopSnow(); stopGarland(); }
     nyFxUiSync();
@@ -218,6 +314,7 @@
     resizeT = setTimeout(function () {
       if (snow) { snowCtx = sizeCanvas(snow); initFlakes(); }
       if (garland) buildGarland();
+      placeTree();
       if (fw) fwCtx = sizeCanvas(fw);
     }, 200);
   });
