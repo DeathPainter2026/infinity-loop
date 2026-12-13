@@ -139,6 +139,36 @@ function formatDate(d) {
   return `${day}.${m}.${y.slice(2)}`;
 }
 
+// ─── Повторні перегляди ───
+// Той самий запис = та сама назва (для фільмів ще й той самий IMDb ID). Різні сезони серіалу
+// (різні назви) повторним переглядом НЕ вважаються.
+function _normName(n) { return String(n || '').toLowerCase().replace(/\s+/g, ' ').trim(); }
+function _watchDate(e) { return e.dateEnd || e.dateStart || ''; }
+function rewatchIndex() {
+  const byName = new Map(), byImdb = new Map();
+  const put = (m, k, e) => { if (!m.has(k)) m.set(k, []); m.get(k).push(e); };
+  getEntries().forEach(e => {
+    if (e.status !== 'done') return;
+    const n = _normName(e.name);
+    if (n) put(byName, n, e);
+    if (e.imdbId && !SERIAL_TYPES.includes(e.type)) put(byImdb, e.imdbId, e);
+  });
+  // Повертає null, якщо інших переглядів нема; інакше {count, last, rating, before}
+  //  before = є перегляд РАНІШЕ за цей запис (тобто цей запис = повторний)
+  return function (e) {
+    const others = new Set();
+    (byName.get(_normName(e.name)) || []).forEach(x => { if (x.id !== e.id) others.add(x); });
+    if (e.imdbId && !SERIAL_TYPES.includes(e.type)) (byImdb.get(e.imdbId) || []).forEach(x => { if (x.id !== e.id) others.add(x); });
+    if (!others.size) return null;
+    let prev = [...others];
+    const my = _watchDate(e);
+    if (my && e.status === 'done') prev = prev.filter(x => _watchDate(x) && _watchDate(x) < my);
+    const pool = prev.length ? prev : [...others];
+    const last = pool.reduce((a, b) => (_watchDate(a) >= _watchDate(b) ? a : b));
+    return { count: others.size, last: _watchDate(last), rating: last.rating || null, before: prev.length > 0 };
+  };
+}
+
 // ─── Sync wrappers (called from UI) ───
 async function addEntry(entry) {
   const saved = await syncAddEntry(entry);
