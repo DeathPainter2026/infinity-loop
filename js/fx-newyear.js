@@ -12,7 +12,9 @@
   var fw = null, fwCtx = null, fwRAF = 0, rockets = [], sparks = [];
   var resizeT = 0;
 
-  function fxOn() { try { return localStorage.getItem('il_fx') !== 'off'; } catch (e) { return true; } }
+  // Явний вибір користувача (галочка в Налаштуваннях) головніший за системне «зменшити рух»
+  function fxPref() { try { return localStorage.getItem('il_fx'); } catch (e) { return null; } }
+  function fxOn() { var v = fxPref(); if (v === 'on') return true; if (v === 'off') return false; return !reduced; }
   function themeOn() { return document.body.classList.contains('theme-newyear'); }
   function light() { return document.body.classList.contains('light-mode'); }
 
@@ -33,7 +35,7 @@
       '#nyPill:hover{background:rgba(60,14,14,.9)}' +
       '@media(max-width:900px){#nyPill{bottom:76px}}' +
       '@media(max-width:600px){#nyPill{font-size:10px;padding:2px 9px}}' +
-      '@media(prefers-reduced-motion:reduce){.ny-bulb{animation:none}}';
+      '';
     document.head.appendChild(st);
   }
 
@@ -69,7 +71,7 @@
     snowRAF = requestAnimationFrame(snowFrame);
   }
   function startSnow() {
-    if (snow || reduced) return;
+    if (snow) return;
     snow = document.createElement('canvas'); snow.id = 'nySnow';
     document.body.appendChild(snow);
     snowCtx = sizeCanvas(snow); initFlakes(); snowLast = performance.now();
@@ -126,14 +128,14 @@
     if (!pill) return;
     var p = pillText();
     pill.textContent = p.text;
-    if (lastGreet === false && p.greet === true && fxOn() && !reduced) fireworks(16000);   // північ: салют
+    if (lastGreet === false && p.greet === true && fxOn()) fireworks(16000);   // північ: салют
     lastGreet = p.greet;
   }
   function startPill() {
     if (pill) return;
     pill = document.createElement('div'); pill.id = 'nyPill';
     pill.title = 'Натисни: салют!';
-    pill.onclick = function () { if (!reduced) fireworks(7000); };
+    pill.onclick = function () { fireworks(7000); };
     document.body.appendChild(pill);
     lastGreet = null; tickPill();
     pillTimer = setInterval(tickPill, 1000);
@@ -172,7 +174,7 @@
     }
   }
   function fireworks(ms) {
-    if (reduced || !themeOn()) return;
+    if (!themeOn()) return;
     if (!fw) {
       fw = document.createElement('canvas'); fw.id = 'nyFw';
       document.body.appendChild(fw); fwCtx = sizeCanvas(fw);
@@ -206,6 +208,10 @@
   window.nyFxUiSync = function () {
     var cb = document.getElementById('fxToggle');
     if (cb) cb.checked = fxOn();
+    var note = document.getElementById('fxNote');
+    if (note) note.textContent = (reduced && fxPref() === null)
+      ? 'Система просить зменшити рух (Windows → «Ефекти анімації» вимкнено), тому анімацію вимкнено автоматично. Постав галочку, щоб увімкнути.'
+      : (themeOn() ? '' : 'Анімація працює лише коли активна тема «Новий рік».');
   };
   window.addEventListener('resize', function () {
     clearTimeout(resizeT);
