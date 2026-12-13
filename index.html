@@ -311,7 +311,8 @@
       <div class="omdb-hint-row">◎ Введи назву і натисни Tab — IMDb, рік і жанри підтягнуться автоматично</div>
       <div class="fg"><label class="fl">Група <span style="color:var(--muted2);font-weight:400">(необовʼязково: одне аніме з різними назвами сезонів)</span></label><input class="fi" id="fSeries" type="text" list="seriesList" placeholder="Напр.: Темний дворецький"><datalist id="seriesList"></datalist></div>
       <div class="f2">
-        <div class="fg"><label class="fl">Назва</label><input class="fi" id="fName" type="text" placeholder="Назва..." onblur="fetchOMDB()"></div>
+        <div class="fg"><label class="fl">Назва</label><input class="fi" id="fName" type="text" placeholder="Назва..." onblur="fetchOMDB()" oninput="updateRewatchHint()">
+          <div id="fRewatch" style="display:none;margin-top:5px;font-size:12px;color:var(--accent)"></div></div>
         <div class="fg"><label class="fl">Тип</label>
           <select class="fi" id="fType">
             <option value="film">🎬 Фільм</option>
@@ -524,10 +525,10 @@ function initSupabase() {
 </script>
 <script src="js/diag.js?v=2"></script>
 <script src="js/db.js?v=11"></script>
-<script src="js/data.js?v=9"></script>
-<script src="js/changelog.js?v=17"></script>
+<script src="js/data.js?v=10"></script>
+<script src="js/changelog.js?v=18"></script>
 <script src="js/auth.js?v=9"></script>
-<script src="js/ui.js?v=16"></script>
+<script src="js/ui.js?v=17"></script>
 <script src="js/groups.js?v=2"></script>
 <script src="js/analytics.js?v=18"></script>
 <script src="js/app.js?v=5"></script>
