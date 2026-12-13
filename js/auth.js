@@ -84,6 +84,7 @@ function applyTheme(name) {
   document.querySelectorAll('.tp-btn').forEach(b => {
     b.classList.toggle('active', (b.getAttribute('onclick')||'').includes(`'${name}'`));
   });
+  if (typeof nyFxSync === 'function') nyFxSync();   // анімація теми «Новий рік»
 }
 function setThemeLogin(name) { setTheme(name); }
 
@@ -184,13 +185,14 @@ function openSettings() {
   renderThemeSettings();
   renderChangelog();
   if (typeof renderDiagPanel === 'function') renderDiagPanel();
+  if (typeof renderGroupsPanel === 'function') renderGroupsPanel();
   document.getElementById('settingsModal').classList.add('open');
 }
 
 function stTab(panel, el) {
   document.querySelectorAll('.stt').forEach(b => b.classList.remove('active'));
   el.classList.add('active');
-  ['general','genres','users','vibe','omdb','themes','log','diag'].forEach(p => {
+  ['general','genres','users','vibe','omdb','themes','log','diag','groups'].forEach(p => {
     const el2 = document.getElementById('st' + p.charAt(0).toUpperCase() + p.slice(1));
     if (el2) el2.style.display = p === panel ? '' : 'none';
   });
