@@ -382,6 +382,13 @@ body.theme-newyear .logo-name,
 body.theme-newyear .tb-title,
 body.theme-newyear .yb-title,
 body.theme-newyear .modal-ttl { font-family: 'Cinzel', serif; letter-spacing:1px; }
+body.theme-newyear .logo-name {
+  background: linear-gradient(90deg,#ffe08a 0%,#fff 25%,#ffc83d 50%,#ffe08a 75%,#fff 100%);
+  background-size: 250% auto; -webkit-background-clip: text; background-clip: text;
+  -webkit-text-fill-color: transparent; animation: nyShimmer 7s linear infinite;
+}
+@keyframes nyShimmer { to { background-position: 250% center; } }
+@media (prefers-reduced-motion: reduce) { body.theme-newyear .logo-name { animation: none; } }
 body.theme-newyear .year-banner { position:relative; overflow:hidden; }
 body.theme-newyear .year-banner::after {
   content:'🎄 ❄️ ✨ 🎁'; position:absolute; right:20px; top:50%; transform:translateY(-50%);
