@@ -32,6 +32,15 @@ async function dbGetEntries() {
   try {
     const all = await dbFetchAllEntries();
     const mapped = all.map(dbToEntry);
+    // Захист: база відповіла «0 записів», хоча раніше на пристрої було багато. Це схоже на втрату доступу
+    // (прострочена сесія, права доступу), а не на справжнє порожнє сховище: копію не затираємо.
+    const prev = (typeof ilCacheLoad === 'function') ? ilCacheLoad() : null;
+    if (mapped.length === 0 && prev && prev.entries.length > 0) {
+      logDbError('Завантаження записів', { message: 'база повернула 0 записів (на пристрої є копія: ' + prev.entries.length + ')', code: 'EMPTY' });
+      window._ilLastLoadFailed = true;
+      ilBannerShow('⚠ База повернула порожній список, хоча раніше було ' + prev.entries.length + ' записів. Показано збережену копію. Спробуй вийти й увійти знову.', true);
+      return prev.entries;
+    }
     ilCacheSave(mapped);      // запасна копія на цьому пристрої
     window._ilLastLoadFailed = false;
     ilBannerHide();
@@ -61,6 +70,10 @@ async function dbFetchAllEntries() {
       if (attempt < 3) await new Promise(r => setTimeout(r, 1500 * Math.pow(2, attempt)));   // 1.5с, 3с, 6с
     }
     if (res.error) throw res.error;
+    if (from === 0 && res.data.length) {
+      window._seriesColumn = ('series' in res.data[0]);
+      try { localStorage.setItem('il_series_col', window._seriesColumn ? '1' : '0'); } catch (e) {}
+    }
     all = all.concat(res.data);
     if (res.data.length < 1000) break;
     from += 1000;
@@ -131,6 +144,10 @@ function entryToDb(e) {
   // нові колонки додаємо лише коли є значення (щоб не ламати збереження до оновлення бази)
   if (e.imdbId) row.imdb_id = e.imdbId;
   if (e.poster) row.poster = e.poster;
+  if ('series' in e) {   // група: колонка `series` має існувати в базі
+    if (e.series) row.series = String(e.series).trim();
+    else if (window._seriesColumn) row.series = null;
+  }
   return row;
 }
 function dbToEntry(r) {
@@ -153,6 +170,7 @@ function dbToEntry(r) {
     notes:     r.notes      || '',
     emoji:     r.emoji      || '🎬',
     imdbId:    r.imdb_id    || '',
+    series:    r.series     || '',
     poster:    r.poster     || '',
     monthHours: r.month_hours ? JSON.parse(r.month_hours) : null,
   };
@@ -284,6 +302,7 @@ async function dbUpdateAdminPass(newPass) {
 // CACHE — keep entries in memory for fast UI
 // =============================================
 window._cache = { entries: [], genres: [], settings: {}, users: [] };
+try { if (localStorage.getItem('il_series_col') === '1') window._seriesColumn = true; } catch (e) {}
 
 // Миттєвий старт: якщо на пристрої є збережена копія, показуємо її одразу,
 // а свіжі дані підтягуємо у фоні (навіть якщо база відповідає повільно).
