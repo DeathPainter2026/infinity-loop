@@ -11,7 +11,7 @@
 <meta name="apple-mobile-web-app-title" content="Infinity Loop">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600;700;900&family=IM+Fell+English:ital@0;1&family=JetBrains+Mono:wght@400;500&family=Raleway:wght@300;400;500;600&family=Orbitron:wght@400;600;700&family=Share+Tech+Mono&family=M+PLUS+Rounded+1c:wght@400;700&family=Shippori+Mincho:wght@400;700&family=Rajdhani:wght@500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/main.css?v=8">
+<link rel="stylesheet" href="css/main.css?v=9">
 <link rel="stylesheet" href="css/themes.css?v=4">
 
 
@@ -124,6 +124,9 @@
     <button class="mobile-nav-item" id="mnWrapped" onclick="mobileNav('wrapped',this)">
       <span>✨</span>Підсумки
     </button>
+    <button class="mobile-nav-item" id="mnMusic" style="display:none" onclick="mobileNav('music',this)">
+      <span>🎧</span>Музика
+    </button>
     <button class="mobile-nav-item mobile-only" onclick="mobileNavTheme()">
       <span>🎨</span>Тема
     </button>
@@ -148,6 +151,7 @@
         <a class="nav-item" onclick="gotoPage('analytics',this)" title="Статистика"><span class="ni-icon">◉</span><span class="nav-label"> Статистика</span></a>
         <a class="nav-item" onclick="gotoPage('compare',this)" title="Порівняння років"><span class="ni-icon">⇄</span><span class="nav-label"> Порівняння років</span></a>
         <a class="nav-item" onclick="gotoPage('wrapped',this)" title="Підсумки року"><span class="ni-icon">✨</span><span class="nav-label"> Підсумки року</span></a>
+        <a class="nav-item" id="navMusic" style="display:none" onclick="gotoPage('music',this)" title="Музика"><span class="ni-icon">🎧</span><span class="nav-label"> Музика</span></a>
       </div>
       <div class="nav-section">
         <div class="nav-sec-label">Статус</div>
@@ -295,6 +299,9 @@
       <div id="wrappedPage" style="display:none">
         <div id="wrapContent"></div>
       </div>
+      <div id="musicPage" style="display:none">
+        <div id="musicContent"></div>
+      </div>
     </div>
   </main>
 </div>
@@ -309,10 +316,8 @@
     <div class="modal-bd">
       <input type="hidden" id="fId">
       <div class="omdb-hint-row">◎ Введи назву і натисни Tab — IMDb, рік і жанри підтягнуться автоматично</div>
-      <div class="fg"><label class="fl">Група <span style="color:var(--muted2);font-weight:400">(необовʼязково: одне аніме з різними назвами сезонів)</span></label><input class="fi" id="fSeries" type="text" list="seriesList" placeholder="Напр.: Темний дворецький"><datalist id="seriesList"></datalist></div>
       <div class="f2">
-        <div class="fg"><label class="fl">Назва</label><input class="fi" id="fName" type="text" placeholder="Назва..." onblur="fetchOMDB()" oninput="updateRewatchHint()">
-          <div id="fRewatch" style="display:none;margin-top:5px;font-size:12px;color:var(--accent)"></div></div>
+        <div class="fg"><label class="fl">Назва</label><input class="fi" id="fName" type="text" placeholder="Назва..." onblur="fetchOMDB()"></div>
         <div class="fg"><label class="fl">Тип</label>
           <select class="fi" id="fType">
             <option value="film">🎬 Фільм</option>
@@ -411,8 +416,6 @@
         <button class="stt" onclick="stTab('omdb',this)">OMDB API</button>
         <button class="stt" onclick="stTab('themes',this)">Теми</button>
         <button class="stt" onclick="stTab('log',this)">Історія змін</button>
-        <button class="stt" onclick="stTab('groups',this)">Групи</button>
-        <button class="stt" onclick="stTab('diag',this)">Діагностика</button>
       </div>
       <div id="stGeneral" class="st-panel">
         <div class="fg"><label class="fl">Пароль адміна (новий)</label><input class="fi" id="stNewPass" type="password" placeholder="Новий пароль..."></div>
@@ -442,8 +445,6 @@
         <button class="mbtn mbtn-save" style="margin-top:10px" onclick="saveVibe()">+ Зберегти</button>
       </div>
       <div id="stThemes" class="st-panel" style="display:none">
-        <label style="display:flex;gap:8px;align-items:center;margin-bottom:8px;font-size:13px"><input type="checkbox" id="fxToggle" onchange="nyFxToggle(this.checked)" checked> ✨ Анімація теми «Новий рік» (сніг, гірлянда, салют)</label>
-        <div id="fxNote" style="font-size:11px;color:var(--muted2);margin:-4px 0 10px 24px"></div>
         <label style="display:flex;gap:8px;align-items:center;margin-bottom:12px;font-size:13px"><input type="checkbox" id="schEnabled"> Автоматично міняти тему</label>
         <div class="fl" style="margin-bottom:6px">Дні тижня</div>
         <div id="schDays"></div>
@@ -457,19 +458,6 @@
       </div>
       <div id="stLog" class="st-panel" style="display:none">
         <div id="changelogList" style="max-height:55vh;overflow:auto"></div>
-      </div>
-      <div id="stGroups" class="st-panel" style="display:none;max-height:65vh;overflow:auto">
-        <div id="grpRoot"></div>
-      </div>
-      <div id="stDiag" class="st-panel" style="display:none">
-        <p style="font-size:12px;color:var(--muted2);margin-bottom:10px">Перевіряє зв'язок із базою даних. Якщо сайт не вантажиться або щось зникло, натисни «Перевірити» і скопіюй звіт.</p>
-        <button class="mbtn mbtn-save" id="diagBtn" onclick="runDiagnostics()">▶ Перевірити зараз</button>
-        <div id="diagOut" style="margin-top:10px"></div>
-        <div id="diagLog"></div>
-        <div class="f2" style="margin-top:12px">
-          <button class="mbtn" onclick="copyDiagReport()">📋 Скопіювати звіт</button>
-          <button class="mbtn" onclick="clearErrLog()">Очистити журнал</button>
-        </div>
       </div>
       <div id="stOmdb" class="st-panel" style="display:none">
         <p style="font-size:12px;color:var(--muted2);margin-bottom:10px">
@@ -525,20 +513,44 @@ function initSupabase() {
   }
 }
 </script>
-<script src="js/diag.js?v=2"></script>
-<script src="js/db.js?v=11"></script>
-<script src="js/data.js?v=10"></script>
-<script src="js/changelog.js?v=20"></script>
-<script src="js/auth.js?v=10"></script>
-<script src="js/ui.js?v=17"></script>
-<script src="js/groups.js?v=2"></script>
-<script src="js/fx-newyear.js?v=3"></script>
-<script src="js/analytics.js?v=18"></script>
-<script src="js/app.js?v=5"></script>
+<script src="js/db.js?v=6"></script>
+<script src="js/data.js?v=6"></script>
+<script src="js/changelog.js?v=12"></script>
+<script src="js/auth.js?v=8"></script>
+<script src="js/ui.js?v=15"></script>
+<script src="js/analytics.js?v=15"></script>
+<script src="js/music.js?v=1"></script>
+<script src="js/app.js?v=4"></script>
 <script>
 if ('serviceWorker' in navigator) {
   navigator.serviceWorker.register('/sw.js').catch(() => {});
 }
+</script>
+<script>
+// Patch startApp to always update vibe banner after data loads
+const _origStartApp = typeof startApp !== 'undefined' ? startApp : null;
+document.addEventListener('DOMContentLoaded', () => {
+  // Override startApp to inject vibe year setup
+  const _waitForStartApp = setInterval(() => {
+    if (typeof startApp !== 'undefined' && typeof loadAll !== 'undefined') {
+      clearInterval(_waitForStartApp);
+      const _origStart = startApp;
+      window.startApp = async function(user) {
+        _origStart(user);
+        // After render, force vibe banner update
+        setTimeout(async () => {
+          try {
+            const vibes = await dbGetVibes();
+            window._cache.vibes = vibes;
+            const curY = new Date().getFullYear();
+            window._currentVibeYear = vibes.some(v=>v.year===curY) ? curY : (vibes[0]?.year || curY);
+            updateYearBanner();
+          } catch(e) {}
+        }, 500);
+      };
+    }
+  }, 50);
+});
 </script>
 
 <script>
@@ -566,7 +578,6 @@ function exportJSON() {
   a.href = URL.createObjectURL(blob);
   a.download = 'infinity-loop-backup-'+new Date().toISOString().slice(0,10)+'.json';
   a.click();
-  try { localStorage.setItem('il_last_export', String(Date.now())); localStorage.removeItem('il_export_snooze'); } catch(e) {}
   closeModal('exportModal');
 }
 </script>
@@ -617,7 +628,56 @@ document.addEventListener('DOMContentLoaded', () => {
 </script>
 
 
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+  const _wait = setInterval(() => {
+    if (typeof getMonthlyHours !== 'undefined' && typeof parseDurationMinutes !== 'undefined') {
+      clearInterval(_wait);
+
+      // (getMonthlyHours тепер береться з js/analytics.js)
+
+      // Override entryTotalMins helper
+      window.entryTotalMins = function(e) {
+        if (e.monthHours && Object.keys(e.monthHours).length > 0) {
+          return Object.values(e.monthHours).reduce((a,b) => a+b, 0);
+        }
+        return parseDurationMinutes(e.dur || '');
+      };
+
+            console.log('Analytics helpers patched with monthHours support');
+    }
+  }, 100);
+});
+</script>
 
 
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+  const _waitKPI = setInterval(() => {
+    if (typeof calcStats !== 'undefined' && typeof entryTotalMins !== 'undefined') {
+      clearInterval(_waitKPI);
+      window.calcStats = function(entries) {
+        const ratings = entries.filter(e => e.rating).map(e => parseInt(e.rating));
+        const avg = ratings.length ? (ratings.reduce((a,b)=>a+b,0)/ratings.length).toFixed(1) : '—';
+        const fire = entries.filter(e => e.fire).length;
+        const plan = entries.filter(e => e.status === 'plan').length;
+        let totalMin = 0;
+        entries.filter(e => e.status === 'done').forEach(e => { totalMin += entryTotalMins(e); });
+        const totalH = Math.floor(totalMin / 60);
+        const totalM = totalMin % 60;
+        return {
+          total: entries.length, avg, fire, plan, totalMin,
+          hoursStr: `${totalH}:${String(totalM).padStart(2,'0')}`,
+          daysStr: (totalMin / 60 / 24).toFixed(1),
+        };
+      };
+      console.log('calcStats patched with monthHours support');
+      // Re-run KPI with patched calcStats
+      if (typeof updateKPI === 'function') updateKPI();
+      if (typeof render === 'function') render();
+    }
+  }, 150);
+});
+</script>
 
 </body>
