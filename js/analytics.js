@@ -671,6 +671,7 @@ function entryYear(e) {
 function anYears() {
   const set = new Set([new Date().getFullYear()]);
   getEntries().filter(e => e.status === 'done').forEach(e => { const y = entryYear(e); if (y) set.add(y); });
+  (window._cache?.vibes || []).forEach(v => { if (v.year) set.add(v.year); });
   return [...set].sort((x, y) => y - x);
 }
 function setAnYear(v) {
