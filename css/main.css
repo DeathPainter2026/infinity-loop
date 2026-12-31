@@ -760,3 +760,9 @@ html { overflow-x: hidden; }                 /* сторінка не «роз'�
 #settingsModal .modal-box { width: min(940px, 96vw); max-width: 96vw; min-height: min(620px, 88vh); }
 #settingsModal .modal-bd { min-height: 480px; }
 #settingsModal .st-tabs { position: sticky; top: 0; background: var(--bg1); z-index: 2; padding-bottom: 10px; border-bottom: 1px solid var(--border); }
+
+/* Налаштування → Жанри: без прокрутки в малому віконці, у кілька колонок */
+#genreList { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 6px; max-height: none; overflow: visible; }
+#genreList > :not(.manage-item) { grid-column: 1 / -1; }
+#vibeList, #guestList { max-height: 420px; }
+@media (max-width: 600px) { #genreList { grid-template-columns: 1fr 1fr; } }
