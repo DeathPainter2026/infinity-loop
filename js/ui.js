@@ -102,7 +102,6 @@ function getFiltered() {
 function renderTable() {
   const data = getFiltered();
   const admin = isAdmin();
-  const rwOf = rewatchIndex();
   document.getElementById('tableBody').innerHTML = data.map((e,i)=>{
     const [tc,ti,tn] = getTypeInfo(e.type);
     const [sc,si,sn] = getStatusInfo(e.status);
@@ -119,7 +118,7 @@ function renderTable() {
 
     return `<div class="t-row" onclick="${admin?`openEditModal(${e.id})`:''}">
       <div class="td td-num" data-col="num" style="width:${_cols.num}px;min-width:${_cols.num}px;max-width:${_cols.num}px">${i+1}</div>
-      <div class="td" data-col="name" style="width:${_cols.name}px;min-width:${_cols.name}px;max-width:${_cols.name}px"><div class="td-name-cell"><div class="td-name-main">${esc(e.name)}${e.private&&isAdmin()?' 🔒':''}${(()=>{const r=rwOf(e);return r&&r.before?` <span title="Повторний перегляд. Попередній: ${formatDate(r.last)}" style="opacity:.85">🔁</span>`:'';})()}</div></div></div>
+      <div class="td" data-col="name" style="width:${_cols.name}px;min-width:${_cols.name}px;max-width:${_cols.name}px"><div class="td-name-cell"><div class="td-name-main">${esc(e.name)}${e.private&&isAdmin()?' 🔒':''}</div></div></div>
       <div class="td" data-col="type" style="width:${_cols.type}px;min-width:${_cols.type}px;max-width:${_cols.type}px"><span class="type-pill ${tc}">${ti}<span class="tp-name"> ${tn}</span></span></div>
       <div class="td td-mono" data-col="year" style="width:${_cols.year}px;min-width:${_cols.year}px;max-width:${_cols.year}px">${e.year||'—'}</div>
       <div class="td td-mono" data-col="date" style="width:${_cols.date}px;min-width:${_cols.date}px;max-width:${_cols.date}px">${dateD}</div>
@@ -144,7 +143,6 @@ function renderTable() {
 // ===== CARDS =====
 function renderCards() {
   const data = getFiltered();
-  const rwOf = rewatchIndex();
   document.getElementById('cardsGrid').innerHTML = data.map(e=>{
     const [tc,ti,tn] = getTypeInfo(e.type);
     const rc = getRatingClass(e.rating, e.fire);
@@ -155,7 +153,6 @@ function renderCards() {
         <div class="mc-type"><span class="type-pill ${tc}" style="font-size:10px">${ti} ${tn}</span></div>
         <div class="mc-title">${esc(e.name)}</div>
         <div class="mc-meta">${e.year||''} · ${e.dur||''}</div>
-        ${(()=>{const r=rwOf(e);return r&&r.before?`<div class="mc-meta" title="Повторний перегляд" style="margin-top:2px">🔁 було ${formatDate(r.last)}</div>`:'';})()}
       </div>
     </div>`;
   }).join('') || `<div style="color:var(--muted);padding:24px;font-style:italic">Нічого не знайдено…</div>`;
@@ -190,16 +187,18 @@ function setView(v) {
 
 // ===== NAVIGATION =====
 function gotoPage(page, el, keepFilter) {
-  const isList = page==='list', isCmp = page==='compare', isStats = page==='analytics', isWrap = page==='wrapped';
+  const isList = page==='list', isCmp = page==='compare', isStats = page==='analytics', isWrap = page==='wrapped', isMusic = page==='music';
   document.getElementById('listPage').style.display = isList?'':'none';
   document.getElementById('analyticsPage').style.display = isStats?'':'none';
   const cp = document.getElementById('comparePage');
   if (cp) cp.style.display = isCmp?'':'none';
   const wp = document.getElementById('wrappedPage');
   if (wp) wp.style.display = isWrap?'':'none';
+  const mp = document.getElementById('musicPage');
+  if (mp) mp.style.display = isMusic?'':'none';
   document.getElementById('yearBanner').style.display = isList?'':'none';
   document.getElementById('kpiRow').style.display = isList?'':'none';
-  document.getElementById('tbTitle').textContent = isList?'Мій список':(isCmp?'Порівняння років':(isWrap?'Підсумки року':'Статистика'));
+  document.getElementById('tbTitle').textContent = isList?'Мій список':(isMusic?'Музика':isCmp?'Порівняння років':(isWrap?'Підсумки року':'Статистика'));
   document.querySelectorAll('.nav-item').forEach(i=>i.classList.remove('active'));
   if (el) el.classList.add('active');
   // "Мій список" = повний список: скидаємо статус-фільтр і вкладку типу
@@ -210,6 +209,7 @@ function gotoPage(page, el, keepFilter) {
   if (isStats) renderAnalytics();
   else if (isCmp) renderCompare();
   else if (isWrap) renderWrapped();
+  else if (isMusic) renderMusic();
   else render();
 }
 
@@ -384,32 +384,13 @@ async function fetchOMDB() {
 // ===== GENRE MULTI-SELECT =====
 let _selectedGenres = [];
 
-// Підказка під назвою: чи ти вже дивився це раніше
-function updateRewatchHint() {
-  const box = document.getElementById('fRewatch');
-  if (!box) return;
-  const name = document.getElementById('fName').value.trim();
-  if (!name) { box.style.display = 'none'; return; }
-  const idv = parseInt(document.getElementById('fId').value, 10) || null;
-  const r = rewatchIndex()({ id: idv, name, type: document.getElementById('fType').value,
-    imdbId: document.getElementById('fImdbId').value.trim(), status: 'plan' });
-  if (!r) { box.style.display = 'none'; return; }
-  const when = r.last ? 'останній перегляд ' + formatDate(r.last) : 'дату не вказано';
-  const rate = r.rating ? ' · оцінка ' + r.rating : '';
-  const times = r.count > 1 ? ' · переглядів: ' + r.count : '';
-  box.textContent = '🔁 ' + (idv ? 'Є інші перегляди: ' : 'Ти вже дивився це: ') + when + rate + times;
-  box.style.display = '';
-}
-
 function openAddModal() {
   document.getElementById('fId').value='';
   document.getElementById('modalTtl').textContent='Додати запис';
-  ['fName','fYear','fDur','fSeries'].forEach(id=>document.getElementById(id).value='');
-  if (typeof fillSeriesDatalist==='function') fillSeriesDatalist();
+  ['fName','fYear','fDur'].forEach(id=>document.getElementById(id).value='');
   ['fSeasons','fEpisodes','fRating','fImdb','fImdbId','fPoster'].forEach(id=>document.getElementById(id).value='');
   fPosterPreview('');
   document.getElementById('fType').value='film';
-  updateRewatchHint();
   document.getElementById('fStatus').value='plan';
   document.getElementById('fDateStart').value='';
   document.getElementById('fDateEnd').value='';
@@ -429,8 +410,6 @@ function openEditModal(id) {
   document.getElementById('fId').value=id;
   document.getElementById('modalTtl').textContent='Редагувати запис';
   document.getElementById('fName').value=e.name;
-  document.getElementById('fSeries').value=e.series||'';
-  if (typeof fillSeriesDatalist==='function') fillSeriesDatalist();
   document.getElementById('fType').value=e.type;
   document.getElementById('fStatus').value=e.status;
   document.getElementById('fYear').value=e.year||'';
@@ -449,7 +428,6 @@ function openEditModal(id) {
   _selectedGenres=[...(e.genres||[])];
   renderGenreDropdown();
   document.getElementById('delBtn').style.display='';
-  updateRewatchHint();
   refreshMonthRows(e.monthHours||{});
   document.getElementById('entryModal').classList.add('open');
 }
@@ -563,7 +541,6 @@ async function saveEntry() {
     imdb:      parseFloat(document.getElementById('fImdb').value)||null,
     imdbId:    document.getElementById('fImdbId').value.trim(),
     poster:    document.getElementById('fPoster').value,
-    series:    document.getElementById('fSeries').value.trim(),
     genres, notes:'',
     emoji: emojiMap[type]||'🎬',
     monthHours: collectMonthHours(),
@@ -573,6 +550,9 @@ async function saveEntry() {
   closeModal('entryModal');
   render();
 }
+
+// Also patch fetchOMDB to set genres via _selectedGenres
+const _origFetchOMDB = fetchOMDB;
 
 // ===== OMDB GENRE TRANSLATION =====
 const OMDB_GENRES = {
@@ -705,7 +685,6 @@ async function confirmDelete() {
 // ===== YEAR FILTER =====
 function setYearFilter(val) {
   _yearFilter = val;
-  window._vibeYearTouched = true;   // користувач сам обрав рік
   window._currentVibeYear = val === 'all' ? 'all' : parseInt(val);
   render();
 }
