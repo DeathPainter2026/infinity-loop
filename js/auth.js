@@ -264,12 +264,37 @@ async function saveOmdbKey() {
 }
 
 function renderGenreList() {
-  document.getElementById('genreList').innerHTML = getGenres().map(g =>
+  const list = getGenres();
+  const cnt = {};
+  getEntries().forEach(e => (e.genres || []).forEach(g => { cnt[g] = (cnt[g] || 0) + 1; }));
+  const orphans = Object.keys(cnt).filter(g => !list.includes(g)).sort((a, b) => a.localeCompare(b, 'uk'));
+  document.getElementById('genreList').innerHTML = list.map(g =>
     `<div class="manage-item">
       <span class="manage-item-name">${esc(g)}</span>
       <button class="manage-del" data-g="${esc(g)}" onclick="removeGenreUI(this.dataset.g)">✕</button>
     </div>`
   ).join('') || '<div style="color:var(--muted);font-size:12px">Порожньо</div>';
+  if (orphans.length) {
+    document.getElementById('genreList').innerHTML += `<div style="margin-top:14px;font-size:12px;color:var(--muted2);line-height:1.5">Ці жанри вже прибрані зі списку, але ще є в записах (тому видно у фільтрі):</div>` +
+      orphans.map(g => `<div class="manage-item"><span class="manage-item-name">${esc(g)} <small style="color:var(--muted2)">· ${cnt[g]} зап.</small></span>
+        <button class="manage-del" style="width:auto;padding:0 10px" data-g="${esc(g)}" onclick="stripGenreUI(this.dataset.g)">Прибрати з записів</button></div>`).join('');
+  }
+}
+
+// Прибирає жанр з усіх записів (щоб зник і з фільтра, і з таблиці)
+async function stripGenreFromEntries(name) {
+  const affected = getEntries().filter(e => (e.genres || []).includes(name));
+  for (const e of affected) {
+    await syncUpdateEntry(e.id, { ...e, genres: e.genres.filter(g => g !== name) });
+  }
+  return affected.length;
+}
+async function stripGenreUI(name) {
+  const n = getEntries().filter(e => (e.genres || []).includes(name)).length;
+  if (!confirm(`Прибрати жанр «${name}» з ${n} записів? Самі записи залишаться.`)) return;
+  await stripGenreFromEntries(name);
+  renderGenreList(); refreshGenreFilters();
+  try { render(); } catch (e) {}
 }
 
 async function addGenreUI() {
@@ -283,6 +308,11 @@ async function addGenreUI() {
 
 async function removeGenreUI(name) {
   await removeGenre(name);
+  const n = getEntries().filter(e => (e.genres || []).includes(name)).length;
+  if (n && confirm(`Жанр «${name}» ще є в ${n} записах. Прибрати його і з записів теж (щоб зник з фільтра)?`)) {
+    await stripGenreFromEntries(name);
+    try { render(); } catch (e) {}
+  }
   renderGenreList();
   refreshGenreFilters();
 }
