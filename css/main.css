@@ -750,3 +750,13 @@ html { overflow-x: hidden; }                 /* сторінка не «роз'�
 .an-ttl { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 @media (max-width: 700px) { .mu-row2 { grid-template-columns: 22px 30px minmax(0, 1fr) 40px 56px; gap: 7px; } .mu-mrow { grid-template-columns: 38px minmax(0, 1fr) 42px 58px; } }
 .mu-av.mu-big{width:64px;height:64px;font-size:28px;flex:none}
+
+/* Згорнута бічна панель: низ у стовпчик, щоб ⚙ і ⏏ не обрізались */
+.sidebar.collapsed .user-row { flex-direction: column; align-items: center; gap: 8px; padding: 10px 0; }
+.sidebar.collapsed .user-ava { width: 30px; height: 30px; flex: none; }
+.sidebar.collapsed .icon-btn { margin: 0; }
+
+/* Вікно налаштувань: ширше, висота стабільна, вкладки в один ряд */
+#settingsModal .modal-box { width: min(940px, 96vw); max-width: 96vw; min-height: min(620px, 88vh); }
+#settingsModal .modal-bd { min-height: 480px; }
+#settingsModal .st-tabs { position: sticky; top: 0; background: var(--bg1); z-index: 2; padding-bottom: 10px; border-bottom: 1px solid var(--border); }
