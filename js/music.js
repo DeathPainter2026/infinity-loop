@@ -2,7 +2,7 @@
 'use strict';
 
 const MU = { tracks: new Map(), snaps: [], loaded: false, year: null, mode: 'week', busy: false,
-  sort: 'plays', q: '', allLimit: 50, wrapped: false, pick: null, hasLast: true, cur: null };
+  sort: 'plays', q: '', allLimit: 50, wrapped: false, tab: 'top', pick: null, hasLast: true, cur: null };
 const MU_SQL_LAST = 'alter table music_tracks add column if not exists last_played date;';
 const MU_MONTHS = ['Січ','Лют','Бер','Кві','Тра','Чер','Лип','Сер','Вер','Жов','Лис','Гру'];
 
@@ -151,8 +151,20 @@ function muFmtDate(d) { return d.split('-').reverse().join('.'); }
 function muHours(h) { return h >= 100 ? Math.round(h) : h.toFixed(1); }
 
 // ───────── Інтерфейс ─────────
-function muSetYear(y) { MU.year = (y === 'all') ? 'all' : parseInt(y); renderMusic(); }
+function muSetYear(y) { MU.year = (y === 'all') ? 'all' : parseInt(y); MU.mode = 'period'; renderMusic(); }
 function muSetMode(m) { MU.mode = m; renderMusic(); }
+function muSetTab(t) { MU.tab = t; window.scrollTo(0, 0); renderMusic(); }
+// Один перемикач періоду: week | month | year | all
+function muPeriod(p) {
+  if (p === 'week' || p === 'month') { MU.mode = p; MU.year = null; }
+  else if (p === 'year') { MU.mode = 'period'; if (MU.year === 'all') MU.year = null; }
+  else { MU.mode = 'period'; MU.year = 'all'; }
+  renderMusic();
+}
+function muTabsBar() {
+  const t = (id, lbl) => `<button class="mu-tab${MU.tab === id ? ' on' : ''}" onclick="muSetTab('${id}')">${lbl}</button>`;
+  return `<div class="mu-tabs">${t('top', '🏆 Топ')}${t('taste', '🎸 Смаки')}${t('wrap', '🎆 Підсумки')}</div>`;
+}
 
 
 // ───────── Нові обчислення ─────────
@@ -280,13 +292,13 @@ function muRenderAll() {
 function muSetQ(q) { MU.q = q; MU.allLimit = 50; muRenderAll(); }
 function muMore() { MU.allLimit += 50; muRenderAll(); }
 function muSetSort(s) { MU.sort = s; renderMusic(); }
-function muWrap(on) { MU.wrapped = on; window.scrollTo(0, 0); renderMusic(); }
+function muWrap(on) { MU.tab = on ? 'wrap' : 'top'; window.scrollTo(0, 0); renderMusic(); }
 
 // ───────── Підсумки року ─────────
 function muWrappedHTML(v, upload) {
   const y = v.y, i = muEndIdx(y);
   const cur = i >= 0 ? muValues(i, y === 'all' ? 'all' : 'year') : null;
-  const bar = `<div class="mu-bar2"><button class="mu-seg" onclick="muWrap(false)">← Назад до музики</button><div class="mu-chips">${muYears().map(a => `<button class="gf${v.y === a ? ' active' : ''}" onclick="muSetYear('${a}')">${a}</button>`).join('')}<button class="gf${v.y === 'all' ? ' active' : ''}" onclick="muSetYear('all')">Весь час</button></div></div>`;
+  const bar = `<div class="mu-bar2"><div class="mu-chips">${muYears().map(a => `<button class="gf${v.y === a ? ' active' : ''}" onclick="muSetYear('${a}')">${a}</button>`).join('')}<button class="gf${v.y === 'all' ? ' active' : ''}" onclick="muSetYear('all')">Весь час</button></div></div>`;
   if (!cur || !cur.vals.size) return bar + '<div class="an-card" style="padding:28px">Немає даних за цей період.</div>';
   let plays = 0, ms = 0; cur.vals.forEach((n, pid) => { plays += n; ms += n * muDurMs(pid); });
   const byPlays = [...cur.vals.entries()].sort((a, b) => b[1] - a[1]);
@@ -307,7 +319,7 @@ function muWrappedHTML(v, upload) {
     <div class="mu-hero mu-wr">
       <div class="mu-title" style="font-size:30px">🎆 Твій музичний ${label === 'весь час' ? 'шлях' : label}</div>
       <div class="mu-sub">за даними на ${muFmtDate(cur.end.date)}</div>
-      <div class="mu-tiles">${big(plays, 'прослуховувань')}${big(muTime(ms), 'музики')}${big(cur.vals.size, 'унікальних треків')}${big(arts.length, 'виконавців')}</div>
+      <div class="mu-tiles">${big(plays, 'прослуховувань')}${big(muTime(ms), 'музики')}${big(cur.vals.size, 'різних треків')}${big(arts.length, 'виконавців')}</div>
       <div class="mu-note" style="margin-top:12px">Це ≈ ${(ms / 86400000).toFixed(1)} доби музики без перерви.${loved ? ` ${loved} треків ти прослухав 10+ разів.` : ''}</div>
     </div>
     <div class="mu-two">
@@ -358,7 +370,12 @@ async function renderMusic() {
         : 'Завантаж XML-експорт плейліста з iTunes (Файл → Бібліотека → Експортувати список відтворення). Це стане відправною точкою, а після наступного завантаження зʼявиться динаміка.'}</div>${upload}</div>`;
     return;
   }
-  if (MU.wrapped) { el.innerHTML = muWrappedHTML(v, upload); return; }
+  if (MU.tab === 'wrap') {
+    el.innerHTML = muTabsBar() + muWrappedHTML(v, upload) + `<div class="mu-two">${muMilestoneCard()}
+      <div class="an-card mu-card"><div class="an-ttl"><span>🎲</span> Давно не слухав
+        <button class="mu-seg" style="margin-left:auto" onclick="muReroll()">🎲 Інші</button></div><div id="muPicks"></div></div></div>`;
+    muRenderPicks(); return;
+  }
 
   const S = MU.snaps, cur = muValues(v.i, v.mode);
   if (!cur) { el.innerHTML = '<div class="an-card">Немає даних для цього періоду.</div>'; return; }
@@ -426,7 +443,12 @@ async function renderMusic() {
       <div class="mu-n"><b>${n}</b><small style="color:var(--muted2)">${muTime(n * muDurMs(pid))}</small></div><div class="mu-t">${trend(pid, r)}</div></div>`;
   }).join('');
 
-  el.innerHTML = `
+  const active = v.period ? (v.y === 'all' ? 'all' : 'year') : v.mode;
+  const pb = (id, lbl) => `<button class="mu-seg${active === id ? ' on' : ''}" onclick="muPeriod('${id}')">${lbl}</button>`;
+  const yearSel = active === 'year' ? `<select class="mu-sel" onchange="muSetYear(this.value)">${years.map(y => `<option value="${y}"${y === v.y ? ' selected' : ''}>${y}</option>`).join('')}</select>` : '';
+  const periodBar = `<div class="mu-bar2"><div class="mu-segs">${v.canDyn ? pb('week', 'Тиждень') + pb('month', 'Місяць') : ''}${pb('year', 'Рік')}${pb('all', 'Весь час')}</div>${yearSel}</div>`;
+
+  const topHTML = `
     <div class="mu-hero">
       <div class="mu-head"><div><div class="mu-title">🎧 Музика · ${periodTxt}</div>
         <div class="mu-sub">Останній знімок: ${muFmtDate(S[S.length - 1].date)} · знімків: ${S.length}</div></div>
@@ -434,20 +456,20 @@ async function renderMusic() {
       <div class="mu-tiles">
         <div class="mu-tile"><b>${plays}</b><span>прослуховувань ${periodLbl}</span></div>
         <div class="mu-tile"><b>${muHours(mins / 60)}г</b><span>музики</span></div>
-        <div class="mu-tile"><b>${cur.vals.size}</b><span>унікальних треків</span></div>
+        <div class="mu-tile" title="Скільки різних треків ти слухав: кожен рахується один раз, скільки б разів його не вмикав"><b>${cur.vals.size}</b><span>різних треків<br><small>без повторів</small></span></div>
         <div class="mu-tile"><b>${newTracks}</b><span>${newLbl}</span></div>
       </div>
     </div>
-    <div class="mu-bar2"><div class="mu-chips">${years.map(y => chip(y, y, v.y === y)).join('')}${chip('Весь час', 'all', v.y === 'all')}</div>
-      <div class="mu-segs">${v.canDyn ? modeBtn('week', 'Тиждень') + modeBtn('month', 'Місяць') : ''}${modeBtn('period', v.y === 'all' ? 'Весь час' : 'Рік')}
-        <button class="mu-seg mu-wbtn" onclick="muWrap(true)">🎆 Підсумки ${v.y === 'all' ? 'за весь час' : 'року'}</button></div></div>
-    ${S.length < 2 ? '<div class="mu-hint">💡 Динаміка (стрілки ▲▼, «за тиждень», графік, місяці) зʼявиться після другого завантаження плейліста (в інший день).</div>' : ''}
+    ${S.length < 2 ? '<div class="mu-hint">💡 Динаміка (стрілки ▲▼, тиждень/місяць, графік, місяці) зʼявиться після другого завантаження плейліста (в інший день).</div>' : ''}
     <div class="an-card mu-card"><div class="an-ttl"><span>🏆</span> Топ-25 ${periodLbl}${MU.sort === 'time' ? ' · за годинами' : ''}
         <span class="mu-segs" style="margin-left:auto">${sortBtn('plays', 'За кількістю')}${sortBtn('time', 'За годинами')}</span></div>
-      <div class="mu-podium">${podium}</div><div class="mu-list">${rows}</div></div>
+      <div class="mu-podium">${podium}</div><div class="mu-list">${rows}</div>
+      <div class="mu-note">Значки біля треків: ⭐ 25, 🔥 50, 💯 100 прослуховувань за весь час. ▲▼ показують, як трек піднявся чи впав у топі порівняно з попереднім періодом.</div></div>
     <div class="an-card mu-card"><div class="an-ttl"><span>🎼</span> Усі прослухані ${periodLbl} (${list.length})</div>
       <input class="fi" id="muQ" placeholder="Пошук за треком чи виконавцем…" value="${esc(MU.q)}" oninput="muSetQ(this.value)" style="margin-bottom:8px">
-      <div id="muAllList"></div></div>
+      <div id="muAllList"></div></div>`;
+
+  const tasteHTML = `
     <div class="mu-two">
       <div class="an-card mu-card"><div class="an-ttl"><span>🎤</span> Топ виконавців</div>
         ${artists.map(([a, n], k) => `<div class="mu-art"><div class="mu-ah"><span>${muAvatar(a)} ${esc(a)}</span><b>${n} <small style="color:var(--muted2);font-weight:400">· ${muTime(artMs.get(a))}</small></b></div><div class="mu-ab"><i class="c${k % 4}" style="width:${(n / aMax * 100).toFixed(0)}%"></i></div></div>`).join('')}</div>
@@ -458,11 +480,9 @@ async function renderMusic() {
       </div>
     </div>
     <div class="mu-two">${muGenreCard(cur.vals)}${muDecadeCard(cur.vals)}</div>
-    ${muMonthlyCard(v)}
-    <div class="mu-two">${muMilestoneCard()}
-      <div class="an-card mu-card"><div class="an-ttl"><span>🎲</span> Давно не слухав
-        <button class="mu-seg" style="margin-left:auto" onclick="muReroll()">🎲 Інші</button></div><div id="muPicks"></div></div>
-    </div>`;
+    ${muMonthlyCard(v)}`;
+
+  el.innerHTML = muTabsBar() + periodBar + (MU.tab === 'taste' ? tasteHTML : topHTML);
   muRenderAll();
   muRenderPicks();
 }
