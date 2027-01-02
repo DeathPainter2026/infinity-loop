@@ -596,8 +596,8 @@ async function saveEntry() {
   if (entry.pick) {
     const py = pickYearOf(entry);
     const others = getEntries().filter(x => x.pick && String(x.id) !== String(id) && pickYearOf(x) === py);
-    if (py && others.length >= 5) {
-      alert(`У ${py} році вже є 5 Оскарів: ${others.map(x => x.name).join(', ')}.\nЗабери Оскар в одного з них, щоб вручити цей.`);
+    if (py && others.length >= 7) {
+      alert(`У ${py} році вже є 7 Оскарів: ${others.map(x => x.name).join(', ')}.\nЗабери Оскар в одного з них, щоб вручити цей.`);
       return;
     }
   }

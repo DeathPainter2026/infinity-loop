@@ -922,7 +922,7 @@ function yearCardData() {
     liked: top(list.flatMap(e => e.likes || [])),
     avg: rated.length ? (rated.reduce((a, b) => a + b, 0) / rated.length).toFixed(1) : '',
     fire: list.filter(e => e.fire).length,
-    oscars: list.filter(e => e.pick).sort((a, b) => (b.rating || 0) - (a.rating || 0)).slice(0, 5).map(e => e.name),
+    oscars: list.filter(e => e.pick).sort((a, b) => (b.rating || 0) - (a.rating || 0)).slice(0, 7).map(e => e.name),
   };
 }
 function drawYearCard(cv, d) {
@@ -938,16 +938,16 @@ function drawYearCard(cv, d) {
   // великі цифри
   const box = (x, big, small) => { c.fillStyle = 'rgba(255,255,255,.1)'; c.beginPath(); c.roundRect(x, 300, 450, 200, 28); c.fill(); T(String(big), x + 36, 420, 96, '#fff', 900); T(small, x + 38, 468, 30, 'rgba(255,255,255,.75)', 600); };
   box(70, d.titles, 'тайтлів переглянуто'); box(560, d.hours + ' г', 'перед екраном');
-  const row = (y, k, v) => { if (!v) return y; T(k, 70, y, 26, 'rgba(255,255,255,.6)', 700); c.font = `800 40px ${F}`; T(fit(v, 940), 70, y + 50, 40, '#fff', 800); return y + 104; };
-  let y = 580;
+  const row = (y, k, v) => { if (!v) return y; T(k, 70, y, 26, 'rgba(255,255,255,.6)', 700); c.font = `800 40px ${F}`; T(fit(v, 940), 70, y + 50, 40, '#fff', 800); return y + 92; };
+  let y = 560;
   y = row(y, 'УЛЮБЛЕНИЙ ЖАНР', d.genre);
   y = row(y, 'НАЙЧАСТІШЕ ВІДЧУВАВ', d.mood);
   y = row(y, 'ЩО ЗАЧІПЛЯЛО НАЙБІЛЬШЕ', d.liked);
-  if (d.avg) { T('СЕРЕДНЯ ОЦІНКА', 70, y, 26, 'rgba(255,255,255,.6)', 700); T(d.avg + (d.fire ? '   🔥 ' + d.fire + ' шедеврів' : ''), 70, y + 50, 40, '#fff', 800); y += 104; }
+  if (d.avg) { T('СЕРЕДНЯ ОЦІНКА', 70, y, 26, 'rgba(255,255,255,.6)', 700); T(d.avg + (d.fire ? '   🔥 ' + d.fire + ' шедеврів' : ''), 70, y + 50, 40, '#fff', 800); y += 92; }
   if (d.oscars.length) {
-    T('🏆 МОЇ ОСКАРИ', 70, Math.max(y + 10, 930), 30, '#ffd54f', 900);
-    let yy = Math.max(y + 10, 930) + 56;
-    d.oscars.forEach((n, i) => { T(fit((i + 1) + '. ' + n, 940), 70, yy, 38, '#fff', 700); yy += 52; });
+    T('🏆 МОЇ ОСКАРИ', 70, Math.max(y + 6, 900), 30, '#ffd54f', 900);
+    let yy = Math.max(y + 6, 900) + 56;
+    d.oscars.forEach((n, i) => { T(fit((i + 1) + '. ' + n, 940), 70, yy, 36, '#fff', 700); yy += 46; });
   }
   T('Infinity Loop · Media Tracker', W - 70, H - 50, 26, 'rgba(255,255,255,.5)', 700, 'right');
 }
