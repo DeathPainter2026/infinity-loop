@@ -683,6 +683,7 @@ function anYearBar() {
   return `<div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:14px">
     ${anYears().map(y => `<button class="gf${_anYear === y ? ' active' : ''}" onclick="setAnYear(${y})">${y}</button>`).join('')}
     <button class="gf${_anYear === 'all' ? ' active' : ''}" onclick="setAnYear('all')">Весь час</button>
+    <button class="gf" style="margin-left:auto" onclick="showYearCard()">🖼 Картка року</button>
   </div>`;
 }
 
@@ -903,4 +904,64 @@ function cardFeelings(entries) {
     ${anCard('', '🎭', 'Відчуття', moods.length ? bars(moods) : '<div style="color:var(--muted)">Познач відчуття у записах</div>')}
     ${anCard('', '💫', 'Що зачепило', likes.length ? bars(likes) : '<div style="color:var(--muted)">Познач, що зачепило</div>')}
   </div>`;
+}
+
+
+// ===== КАРТКА «МІЙ РІК» (PNG, яку можна скинути друзям) =====
+function yearCardData() {
+  const inY = e => _anYear === 'all' || entryYear(e) === _anYear;
+  const list = getEntries().filter(e => e.status === 'done' && inY(e));
+  const mins = list.reduce((a, e) => a + (entryTotalMins(e) || 0), 0);
+  const top = (arr) => { const m = {}; arr.forEach(v => { m[v] = (m[v] || 0) + 1; }); const r = Object.entries(m).sort((a, b) => b[1] - a[1]); return r[0] ? r[0][0] : ''; };
+  const rated = list.filter(e => e.rating).map(e => +e.rating);
+  return {
+    label: _anYear === 'all' ? 'весь час' : String(_anYear),
+    titles: countTitles(list), hours: Math.round(mins / 60),
+    genre: top(list.flatMap(e => e.genres || [])),
+    mood: top(list.flatMap(e => e.moods || [])),
+    liked: top(list.flatMap(e => e.likes || [])),
+    avg: rated.length ? (rated.reduce((a, b) => a + b, 0) / rated.length).toFixed(1) : '',
+    fire: list.filter(e => e.fire).length,
+    oscars: list.filter(e => e.pick).sort((a, b) => (b.rating || 0) - (a.rating || 0)).slice(0, 5).map(e => e.name),
+  };
+}
+function drawYearCard(cv, d) {
+  const W = 1080, H = 1350, c = cv.getContext('2d'); cv.width = W; cv.height = H;
+  const g = c.createLinearGradient(0, 0, W, H); g.addColorStop(0, '#1b0b3a'); g.addColorStop(0.55, '#5a1461'); g.addColorStop(1, '#c2305a');
+  c.fillStyle = g; c.fillRect(0, 0, W, H);
+  for (let i = 0; i < 70; i++) { c.fillStyle = `rgba(255,255,255,${0.08 + (i * 37 % 10) / 60})`; c.beginPath(); c.arc((i * 193) % W, (i * 331) % H, 1 + (i % 3), 0, 7); c.fill(); }
+  const F = 'Raleway, "Segoe UI", Arial, sans-serif';
+  const T = (t, x, y, size, color, weight, align) => { c.font = `${weight || 700} ${size}px ${F}`; c.fillStyle = color; c.textAlign = align || 'left'; c.fillText(t, x, y); };
+  const fit = (t, max) => { while (c.measureText(t).width > max && t.length > 4) t = t.slice(0, -2) + '…'; return t; };
+  T('∞ INFINITY LOOP', 70, 100, 30, 'rgba(255,255,255,.7)', 800);
+  T('Мій ' + (d.label === 'весь час' ? 'шлях' : d.label), 70, 240, 120, '#ffd54f', 900);
+  // великі цифри
+  const box = (x, big, small) => { c.fillStyle = 'rgba(255,255,255,.1)'; c.beginPath(); c.roundRect(x, 300, 450, 200, 28); c.fill(); T(String(big), x + 36, 420, 96, '#fff', 900); T(small, x + 38, 468, 30, 'rgba(255,255,255,.75)', 600); };
+  box(70, d.titles, 'тайтлів переглянуто'); box(560, d.hours + ' г', 'перед екраном');
+  const row = (y, k, v) => { if (!v) return y; T(k, 70, y, 26, 'rgba(255,255,255,.6)', 700); c.font = `800 40px ${F}`; T(fit(v, 940), 70, y + 50, 40, '#fff', 800); return y + 104; };
+  let y = 580;
+  y = row(y, 'УЛЮБЛЕНИЙ ЖАНР', d.genre);
+  y = row(y, 'НАЙЧАСТІШЕ ВІДЧУВАВ', d.mood);
+  y = row(y, 'ЩО ЗАЧІПЛЯЛО НАЙБІЛЬШЕ', d.liked);
+  if (d.avg) { T('СЕРЕДНЯ ОЦІНКА', 70, y, 26, 'rgba(255,255,255,.6)', 700); T(d.avg + (d.fire ? '   🔥 ' + d.fire + ' шедеврів' : ''), 70, y + 50, 40, '#fff', 800); y += 104; }
+  if (d.oscars.length) {
+    T('🏆 МОЇ ОСКАРИ', 70, Math.max(y + 10, 930), 30, '#ffd54f', 900);
+    let yy = Math.max(y + 10, 930) + 56;
+    d.oscars.forEach((n, i) => { T(fit((i + 1) + '. ' + n, 940), 70, yy, 38, '#fff', 700); yy += 52; });
+  }
+  T('Infinity Loop · Media Tracker', W - 70, H - 50, 26, 'rgba(255,255,255,.5)', 700, 'right');
+}
+function showYearCard() {
+  let ov = document.getElementById('yearCardOv');
+  if (!ov) { ov = document.createElement('div'); ov.id = 'yearCardOv'; ov.className = 'overlay'; ov.onclick = e => { if (e.target === ov) ov.classList.remove('open'); }; document.body.appendChild(ov); }
+  ov.innerHTML = `<div class="modal-box" style="width:min(460px,94vw);padding:16px;text-align:center">
+    <canvas id="yearCardCv" style="width:100%;border-radius:14px"></canvas>
+    <div style="display:flex;gap:8px;justify-content:center;margin-top:12px">
+      <button class="mbtn mbtn-cancel" onclick="document.getElementById('yearCardOv').classList.remove('open')">Закрити</button>
+      <button class="mbtn mbtn-save" onclick="downloadYearCard()">⬇ Завантажити PNG</button></div></div>`;
+  drawYearCard(document.getElementById('yearCardCv'), yearCardData());
+  ov.classList.add('open');
+}
+function downloadYearCard() {
+  const a = document.createElement('a'); a.download = `Мій рік ${_anYear}.png`.replace(' all', ''); a.href = document.getElementById('yearCardCv').toDataURL('image/png'); a.click();
 }
