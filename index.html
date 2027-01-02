@@ -11,7 +11,7 @@
 <meta name="apple-mobile-web-app-title" content="Infinity Loop">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600;700;900&family=IM+Fell+English:ital@0;1&family=JetBrains+Mono:wght@400;500&family=Raleway:wght@300;400;500;600&family=Orbitron:wght@400;600;700&family=Share+Tech+Mono&family=M+PLUS+Rounded+1c:wght@400;700&family=Shippori+Mincho:wght@400;700&family=Rajdhani:wght@500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/main.css?v=9e">
+<link rel="stylesheet" href="css/main.css?v=9f">
 <link rel="stylesheet" href="css/themes.css?v=4">
 
 
@@ -308,77 +308,78 @@
 
 <!-- ENTRY MODAL -->
 <div class="overlay" id="entryModal" onclick="overlayClick(event,'entryModal')">
-  <div class="modal-box">
+  <div class="modal-box ef-box">
     <div class="modal-hdr">
       <div class="modal-ttl" id="modalTtl">Додати запис</div>
       <button class="modal-x" onclick="closeModal('entryModal')">✕</button>
     </div>
-    <div class="modal-bd">
+    <div class="modal-bd ef-body">
       <input type="hidden" id="fId">
-      <div class="omdb-hint-row">◎ Введи назву і натисни Tab — IMDb, рік і жанри підтягнуться автоматично</div>
-      <div class="fg"><label class="fl">Група <span style="color:var(--muted2);font-weight:400">(необовʼязково: одне аніме з різними назвами сезонів)</span></label><input class="fi" id="fSeries" type="text" list="seriesList" placeholder="Напр.: Темний дворецький"><datalist id="seriesList"></datalist></div>
-      <div class="f2">
-        <div class="fg"><label class="fl">Назва</label><input class="fi" id="fName" type="text" placeholder="Назва..." onblur="fetchOMDB()" oninput="updateRewatchHint()">
-          <div id="fRewatch" style="display:none;margin-top:5px;font-size:12px;color:var(--accent)"></div></div>
-        <div class="fg"><label class="fl">Тип</label>
-          <select class="fi" id="fType">
-            <option value="film">🎬 Фільм</option>
-            <option value="serial">📺 Серіал</option>
-            <option value="anime-serial">⛩️ Аніме Серіал</option>
-            <option value="anime-film">🎌 Аніме Фільм</option>
-            <option value="mult">🎨 Мультфільм</option>
-            <option value="mult-serial">🎪 Мультсеріал</option>
-            <option value="tvshow">📡 ТВ-шоу</option>
-          </select>
-        </div>
-      </div>
-      <div class="f2">
-        <div class="fg"><label class="fl">Статус</label>
-          <select class="fi" id="fStatus" onchange="onStatusChange()">
-            <option value="plan">📌 Хочу подивитись</option>
-            <option value="now">👁️ Дивлюся зараз</option>
-            <option value="done">✅ Переглянуто</option>
-            <option value="drop">❌ Кинув</option>
-          </select>
-        </div>
-        <div class="fg"><label class="fl">Рік <span class="auto-lbl">← авто</span></label><input class="fi" id="fYear" type="text" placeholder="2024"></div>
-      </div>
-      <div class="f2">
-        <div class="fg"><label class="fl">Дата початку <span class="auto-lbl">← авто</span></label><input class="fi" id="fDateStart" type="date"></div>
-        <div class="fg"><label class="fl">Дата завершення <span class="auto-lbl">← авто при ✅</span></label><input class="fi" id="fDateEnd" type="date"></div>
-      </div>
-      <div class="f2">
-        <div class="fg"><label class="fl">Тривалість</label><input class="fi" id="fDur" type="text" placeholder="2:15 або 12 серій"></div>
-        <div class="f2" style="gap:8px">
-          <div class="fg"><label class="fl">Сезонів</label><input class="fi" id="fSeasons" type="number" placeholder="—" min="0"></div>
-          <div class="fg"><label class="fl">Серій</label><input class="fi" id="fEpisodes" type="number" placeholder="—" min="0"></div>
-        </div>
-      </div>
-      <div id="monthHoursWrap" style="display:none">
-        <div class="fl" style="margin-bottom:6px;color:var(--muted2);font-size:11px;text-transform:uppercase;letter-spacing:0.5px">⏱ Години перегляду по місяцях</div>
-        <div id="monthHoursList" style="display:flex;flex-direction:column;gap:6px"></div>
-      </div>
-      <div class="f2">
-        <div class="fg">
-          <label class="fl">Моя оцінка (1–10)</label>
-          <div style="display:flex;gap:8px;align-items:center">
-            <input class="fi" id="fRating" type="number" min="1" max="10" placeholder="7" style="width:70px;min-width:70px;flex-shrink:0">
-            <label style="display:flex;align-items:center;gap:5px;font-size:12px;cursor:pointer;white-space:nowrap;color:var(--muted2)">
-              <input type="checkbox" id="fFire"> 🔥 Шедевр
-            </label>
-
+      <aside class="ef-side">
+        <div class="ef-poster"><div class="ef-ph" id="fPosterPh">🎬<small>постер зʼявиться після IMDb</small></div>
+          <img id="fPosterPrev" alt="" referrerpolicy="no-referrer" style="display:none"></div>
+        <input type="hidden" id="fPoster">
+        <div class="fg"><label class="fl">IMDb посилання або ID</label>
+          <input class="fi" id="fImdbId" type="text" placeholder="tt1375666" onchange="fetchPosterById()" onpaste="setTimeout(fetchPosterById,60)"></div>
+        <div class="fg"><label class="fl">Рейтинг IMDb <span class="auto-lbl">авто</span></label>
+          <input class="fi" id="fImdb" type="number" step="0.1" placeholder="7.5"></div>
+        <div class="omdb-hint-row">◎ Введи назву і натисни Tab: IMDb, рік, постер і жанри підтягнуться самі</div>
+      </aside>
+      <div class="ef-main">
+        <section class="ef-sec">
+          <div class="f2">
+            <div class="fg"><label class="fl">Назва</label><input class="fi" id="fName" type="text" placeholder="Назва..." onblur="fetchOMDB()" oninput="updateRewatchHint()">
+              <div id="fRewatch" style="display:none;margin-top:5px;font-size:12px;color:var(--accent)"></div></div>
+            <div class="fg"><label class="fl">Тип</label>
+              <select class="fi" id="fType">
+                <option value="film">🎬 Фільм</option>
+                <option value="serial">📺 Серіал</option>
+                <option value="anime-serial">⛩️ Аніме Серіал</option>
+                <option value="anime-film">🎌 Аніме Фільм</option>
+                <option value="mult">🎨 Мультфільм</option>
+                <option value="mult-serial">🎪 Мультсеріал</option>
+                <option value="tvshow">📡 ТВ-шоу</option>
+              </select></div>
           </div>
-        </div>
-        <div class="fg"><label class="fl">IMDb <span class="auto-lbl">← авто</span></label><input class="fi" id="fImdb" type="number" step="0.1" placeholder="7.5" style="max-width:90px"></div>
-      </div>
-      <div class="fg">
-        <label class="fl">Посилання IMDb або ID <span class="auto-lbl">← підтягне постер, рік, жанри</span></label>
-        <div style="display:flex;gap:10px;align-items:center">
-          <input class="fi" id="fImdbId" type="text" placeholder="imdb.com/title/tt1375666 або tt1375666" onchange="fetchPosterById()" onpaste="setTimeout(fetchPosterById,60)" style="flex:1;min-width:0">
-          <input type="hidden" id="fPoster">
-          <img id="fPosterPrev" alt="" referrerpolicy="no-referrer" style="display:none;height:56px;border-radius:6px">
-        </div>
-      </div>
+          <div class="f2">
+            <div class="fg"><label class="fl">Статус</label>
+              <select class="fi" id="fStatus" onchange="onStatusChange()">
+                <option value="plan">📌 Хочу подивитись</option>
+                <option value="now">👁️ Дивлюся зараз</option>
+                <option value="done">✅ Переглянуто</option>
+                <option value="drop">❌ Кинув</option>
+              </select></div>
+            <div class="fg"><label class="fl">Рік <span class="auto-lbl">авто</span></label><input class="fi" id="fYear" type="text" placeholder="2024"></div>
+          </div>
+      <div class="fg"><label class="fl">Група <span class="auto-lbl">необовʼязково: сезони одного аніме з різними назвами</span></label><input class="fi" id="fSeries" type="text" list="seriesList" placeholder="Напр.: Темний дворецький"><datalist id="seriesList"></datalist></div>
+        </section>
+        <section class="ef-sec">
+          <div class="ef-ttl">Коли і скільки</div>
+          <div class="f2">
+            <div class="fg"><label class="fl">Початок <span class="auto-lbl">авто</span></label><input class="fi" id="fDateStart" type="date"></div>
+            <div class="fg"><label class="fl">Завершення <span class="auto-lbl">авто при ✅</span></label><input class="fi" id="fDateEnd" type="date"></div>
+          </div>
+          <div class="ef-row3">
+            <div class="fg"><label class="fl">Тривалість</label><input class="fi" id="fDur" type="text" placeholder="2:15 або 12 серій"></div>
+            <div class="fg"><label class="fl">Сезонів</label><input class="fi" id="fSeasons" type="number" placeholder="—" min="0"></div>
+            <div class="fg"><label class="fl">Серій</label><input class="fi" id="fEpisodes" type="number" placeholder="—" min="0"></div>
+          </div>
+          <div id="monthHoursWrap" style="display:none">
+            <div class="fl" style="margin-bottom:6px">⏱ Години перегляду по місяцях</div>
+            <div id="monthHoursList" style="display:flex;flex-direction:column;gap:6px"></div>
+          </div>
+        </section>
+        <section class="ef-sec">
+          <div class="ef-ttl">Моє враження</div>
+          <div class="ef-rate">
+            <div class="fg" style="flex:none"><label class="fl">Оцінка 1–10</label><input class="fi" id="fRating" type="number" min="1" max="10" placeholder="7" style="width:80px"></div>
+            <label class="ef-chk"><input type="checkbox" id="fFire"> 🔥 Шедевр</label>
+            <label class="ef-chk" title="До 5 на рік. Потрапляє в підсумки й аналітику"><input type="checkbox" id="fPick"> ⭐ Обране року</label>
+          </div>
+          <div class="fg"><label class="fl">Відчуття</label><div class="ef-chips" id="fMoods"></div></div>
+          <div class="fg"><label class="fl">Що зачепило</label><div class="ef-chips" id="fLikes"></div></div>
+        </section>
+        <section class="ef-sec">
       <div class="fg">
           <label class="fl">Жанри <span class="auto-lbl">← авто з OMDB або обери</span></label>
           <div class="genre-dropdown-wrap" id="genreDropWrap">
@@ -393,6 +394,8 @@
           </div>
           <input type="hidden" id="fGenres">
         </div>
+        </section>
+      </div>
     </div>
     <div class="modal-ftr">
       <button class="mbtn mbtn-del" id="delBtn" onclick="askDeleteCurrent()" style="display:none;margin-right:auto">🗑 Видалити</button>
@@ -533,14 +536,14 @@ function initSupabase() {
 }
 </script>
 <script src="js/diag.js?v=2"></script>
-<script src="js/db.js?v=12"></script>
+<script src="js/db.js?v=13"></script>
 <script src="js/data.js?v=10"></script>
 <script src="js/changelog.js?v=21"></script>
 <script src="js/auth.js?v=12"></script>
-<script src="js/ui.js?v=18"></script>
+<script src="js/ui.js?v=19"></script>
 <script src="js/groups.js?v=2"></script>
 <script src="js/fx-newyear.js?v=3"></script>
-<script src="js/analytics.js?v=19"></script>
+<script src="js/analytics.js?v=20"></script>
 <script src="js/music.js?v=3"></script>
 <script src="js/app.js?v=5"></script>
 <script>

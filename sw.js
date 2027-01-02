@@ -1,5 +1,5 @@
 // ∞ Infinity Loop — Service Worker
-const CACHE = 'il-v31';
+const CACHE = 'il-v32';
 const STATIC = [
   '/',
   '/index.html',
