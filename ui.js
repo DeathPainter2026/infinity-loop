@@ -84,7 +84,7 @@ function getFiltered() {
     data = data.filter(e=>e.type===_typeTab);
   }
   if (_genre!=='all') data = data.filter(e=>(e.genres||[]).includes(_genre));
-  if (_yearFilter!=='all') data = data.filter(e=>(e.dateEnd||e.dateStart||'').startsWith(_yearFilter) || (e.year||'').includes(_yearFilter));
+  if (_yearFilter!=='all') data = data.filter(e=>{ const d=(e.dateEnd||e.dateStart||''); return d ? d.startsWith(_yearFilter) : true; });
   if (_search) data = data.filter(e=>e.name.toLowerCase().includes(_search.toLowerCase()));
   data = [...data];
   if (_sort==='date_desc')   data.sort((a,b)=>(b.dateEnd||b.dateStart||'').localeCompare(a.dateEnd||a.dateStart||''));
@@ -102,12 +102,13 @@ function getFiltered() {
 function renderTable() {
   const data = getFiltered();
   const admin = isAdmin();
+  const rwOf = rewatchIndex();
   document.getElementById('tableBody').innerHTML = data.map((e,i)=>{
     const [tc,ti,tn] = getTypeInfo(e.type);
     const [sc,si,sn] = getStatusInfo(e.status);
     const rc = getRatingClass(e.rating, e.fire);
     const rLabel = e.fire ? (e.rating?`${e.rating}🔥`:'🔥') : (e.rating||'—');
-    const genres = [...(e.genres||[])].sort((a,b)=>a.localeCompare(b,'uk')).map(g=>`<span class="g-tag">${g}</span>`).join('');
+    const genres = [...(e.genres||[])].sort((a,b)=>a.localeCompare(b,'uk')).map(g=>`<span class="g-tag">${esc(g)}</span>`).join('');
     const dateD = e.dateStart
       ? (e.dateEnd&&e.dateEnd!==e.dateStart ? `${formatDate(e.dateStart)}–${formatDate(e.dateEnd)}` : formatDate(e.dateStart))
       : '—';
@@ -118,8 +119,8 @@ function renderTable() {
 
     return `<div class="t-row" onclick="${admin?`openEditModal(${e.id})`:''}">
       <div class="td td-num" data-col="num" style="width:${_cols.num}px;min-width:${_cols.num}px;max-width:${_cols.num}px">${i+1}</div>
-      <div class="td" data-col="name" style="width:${_cols.name}px;min-width:${_cols.name}px;max-width:${_cols.name}px"><div class="td-name-cell"><div class="td-name-main">${e.name}${e.private&&isAdmin()?' 🔒':''}</div></div></div>
-      <div class="td" data-col="type" style="width:${_cols.type}px;min-width:${_cols.type}px;max-width:${_cols.type}px"><span class="type-pill ${tc}">${ti} ${tn}</span></div>
+      <div class="td" data-col="name" style="width:${_cols.name}px;min-width:${_cols.name}px;max-width:${_cols.name}px"><div class="td-name-cell"><div class="td-name-main">${esc(e.name)}${e.private&&isAdmin()?' 🔒':''}${e.pick?' <span title="Мій Оскар">🏆</span>':''}${(()=>{const r=rwOf(e);return r&&r.before?` <span title="Повторний перегляд. Попередній: ${formatDate(r.last)}" style="opacity:.85">🔁</span>`:'';})()}</div></div></div>
+      <div class="td" data-col="type" style="width:${_cols.type}px;min-width:${_cols.type}px;max-width:${_cols.type}px"><span class="type-pill ${tc}">${ti}<span class="tp-name"> ${tn}</span></span></div>
       <div class="td td-mono" data-col="year" style="width:${_cols.year}px;min-width:${_cols.year}px;max-width:${_cols.year}px">${e.year||'—'}</div>
       <div class="td td-mono" data-col="date" style="width:${_cols.date}px;min-width:${_cols.date}px;max-width:${_cols.date}px">${dateD}</div>
       <div class="td td-mono" data-col="dur" style="width:${_cols.dur}px;min-width:${_cols.dur}px;max-width:${_cols.dur}px">${durD}</div>
@@ -143,16 +144,18 @@ function renderTable() {
 // ===== CARDS =====
 function renderCards() {
   const data = getFiltered();
+  const rwOf = rewatchIndex();
   document.getElementById('cardsGrid').innerHTML = data.map(e=>{
     const [tc,ti,tn] = getTypeInfo(e.type);
     const rc = getRatingClass(e.rating, e.fire);
     const rLabel = e.fire?(e.rating?`${e.rating}🔥`:'🔥'):(e.rating||'');
     return `<div class="media-card" onclick="${isAdmin()?`openEditModal(${e.id})`:''}">
-      <div class="mc-poster"><span class="mc-type-icon">${{film:'🎬',serial:'📺',"anime-serial":'⛩️',"anime-film":'🎌',mult:'🎨',"mult-serial":'🎪'}[e.type]||'🎬'}</span>${rLabel?`<div class="mc-r-badge ${rc}">${rLabel}</div>`:''}</div>
+      <div class="mc-poster${e.poster?' has-poster':''}"${e.poster?` style="background:url('${esc(e.poster)}') center/cover no-repeat"`:''}><span class="mc-type-icon"${e.poster?' style="display:none"':''}>${{film:'🎬',serial:'📺',"anime-serial":'⛩️',"anime-film":'🎌',mult:'🎨',"mult-serial":'🎪',"tvshow":'📡'}[e.type]||'🎬'}</span>${rLabel?`<div class="mc-r-badge ${rc}">${rLabel}</div>`:''}</div>
       <div class="mc-body">
         <div class="mc-type"><span class="type-pill ${tc}" style="font-size:10px">${ti} ${tn}</span></div>
-        <div class="mc-title">${e.name}</div>
+        <div class="mc-title">${esc(e.name)}</div>
         <div class="mc-meta">${e.year||''} · ${e.dur||''}</div>
+        ${(()=>{const r=rwOf(e);return r&&r.before?`<div class="mc-meta" title="Повторний перегляд" style="margin-top:2px">🔁 було ${formatDate(r.last)}</div>`:'';})()}
       </div>
     </div>`;
   }).join('') || `<div style="color:var(--muted);padding:24px;font-style:italic">Нічого не знайдено…</div>`;
@@ -186,16 +189,30 @@ function setView(v) {
 }
 
 // ===== NAVIGATION =====
-function gotoPage(page, el) {
-  const isList = page==='list';
+function gotoPage(page, el, keepFilter) {
+  const isList = page==='list', isCmp = page==='compare', isStats = page==='analytics', isWrap = page==='wrapped', isMusic = page==='music';
   document.getElementById('listPage').style.display = isList?'':'none';
-  document.getElementById('analyticsPage').style.display = isList?'none':'';
+  document.getElementById('analyticsPage').style.display = isStats?'':'none';
+  const cp = document.getElementById('comparePage');
+  if (cp) cp.style.display = isCmp?'':'none';
+  const wp = document.getElementById('wrappedPage');
+  if (wp) wp.style.display = isWrap?'':'none';
+  const mp = document.getElementById('musicPage');
+  if (mp) mp.style.display = isMusic?'':'none';
   document.getElementById('yearBanner').style.display = isList?'':'none';
   document.getElementById('kpiRow').style.display = isList?'':'none';
-  document.getElementById('tbTitle').textContent = isList?'Мій список':'Аналітика';
+  document.getElementById('tbTitle').textContent = isList?'Мій список':(isMusic?'Музика':isCmp?'Порівняння років':(isWrap?'Підсумки року':'Статистика'));
   document.querySelectorAll('.nav-item').forEach(i=>i.classList.remove('active'));
   if (el) el.classList.add('active');
-  if (!isList) renderAnalytics();
+  // "Мій список" = повний список: скидаємо статус-фільтр і вкладку типу
+  if (isList && !keepFilter) {
+    _sidebarFilter = null; _typeTab = 'all';
+    document.querySelectorAll('.tt').forEach((b,i)=>b.classList.toggle('active', i===0));
+  }
+  if (isStats) renderAnalytics();
+  else if (isCmp) renderCompare();
+  else if (isWrap) renderWrapped();
+  else if (isMusic) renderMusic();
   else render();
 }
 
@@ -221,7 +238,7 @@ function sidebarFilter(key,val,el) {
   document.querySelectorAll('.nav-item').forEach(i=>i.classList.remove('active'));
   el.classList.add('active');
   document.querySelectorAll('.tt').forEach(b=>b.classList.remove('active'));
-  gotoPage('list',null);
+  gotoPage('list',null,true);
 }
 function refreshGenreFilters() {
   const c = document.getElementById('genreFilters');
@@ -240,8 +257,6 @@ function refreshGenreFilters() {
 function updateBadges() {
   const e = getEntries();
   document.getElementById('badgeTotal').textContent = e.length;
-  document.getElementById('bDone').textContent   = e.filter(x=>x.status==='done').length;
-  document.getElementById('bNow').textContent    = e.filter(x=>x.status==='now').length;
   document.getElementById('bPlan').textContent   = e.filter(x=>x.status==='plan').length;
   document.getElementById('bDrop').textContent   = e.filter(x=>x.status==='drop').length;
   // type badges removed from sidebar
@@ -249,7 +264,12 @@ function updateBadges() {
 
 // ===== KPI =====
 function updateKPI() {
-  const e = getEntries();
+  // чіпи рахуються за вибраним роком (так само, як список і банер)
+  const e = getEntries().filter(x => {
+    if (_yearFilter === 'all') return true;
+    const d = (x.dateEnd || x.dateStart || '');
+    return d ? d.startsWith(_yearFilter) : true;
+  });
   const st = calcStats(e);
   document.getElementById('kTotal').textContent = st.total;
   document.getElementById('kHours').textContent = st.hoursStr;
@@ -260,53 +280,62 @@ function updateKPI() {
 }
 
 // ===== YEAR BANNER =====
+function navYears() {
+  const set = new Set([new Date().getFullYear()]);
+  (window._cache?.vibes||[]).forEach(v => set.add(v.year));
+  getEntries().forEach(e => { const y = parseInt((e.dateEnd||e.dateStart||'').substring(0,4)); if (y) set.add(y); });
+  return [...set].sort((a,b)=>a-b);
+}
+
 function updateYearBanner() {
   const vibes = window._cache?.vibes || [];
-  const curYear = window._currentVibeYear || new Date().getFullYear();
-  const vibe = vibes.find(v => v.year === curYear);
+  const sel = window._currentVibeYear;
+  const isAll = sel === 'all';
+  const curYear = isAll ? null : (sel || new Date().getFullYear());
+  const vibe = isAll ? null : vibes.find(v => v.year === curYear);
 
   const ybYear = document.getElementById('ybYear');
   const ybTitle = document.getElementById('ybTitle');
   const ybTags  = document.getElementById('ybTags');
-  if (ybYear)  ybYear.textContent  = curYear;
-  if (ybTitle) ybTitle.textContent = vibe?.title || 'Infinity Loop';
-  if (ybTags)  ybTags.textContent  = (vibe?.tags || '').replace(/\*/g, ' · ');
+  if (ybYear)  ybYear.textContent  = isAll ? '∞' : curYear;
+  if (ybTitle) ybTitle.textContent = isAll ? 'Весь час' : (vibe?.title || 'Infinity Loop');
+  if (ybTags)  ybTags.textContent  = isAll ? '' : (vibe?.tags || '').replace(/\*/g, ' · ');
 
-  // Show/hide nav arrows
-  const years = vibes.map(v=>v.year).sort((a,b)=>a-b);
-  const hasPrev = years.some(y => y < curYear);
-  const hasNext = years.some(y => y > curYear);
+  const years = navYears();
+  const hasPrev = isAll ? years.length > 0 : years.some(y => y < curYear);
+  const hasNext = isAll ? false : years.some(y => y > curYear);
   const prev = document.getElementById('ybPrev');
   const next = document.getElementById('ybNext');
   if (prev) prev.style.opacity = hasPrev ? '1' : '0.2';
   if (next) next.style.opacity = hasNext ? '1' : '0.2';
 
-  // Update stats for selected year
-  const entries = getEntries();
-  const yearEntries = entries.filter(e => {
-    const d = new Date(e.dateEnd || e.dateStart);
-    return d.getFullYear() === curYear && e.status === 'done';
+  const yearEntries = getEntries().filter(e => {
+    if (e.status !== 'done') return false;
+    if (isAll) return true;
+    return new Date(e.dateEnd || e.dateStart).getFullYear() === curYear;
   });
   const fire = yearEntries.filter(e=>e.fire).length;
   let totalMin = 0;
   yearEntries.forEach(e => { totalMin += parseDurationMinutes(e.dur||''); });
   const h = Math.floor(totalMin/60), m2 = totalMin%60;
   const hoursStr = totalMin ? `${h}:${String(m2).padStart(2,'0')}г` : '0г';
-  document.getElementById('ybCount').textContent = yearEntries.length;
+  document.getElementById('ybCount').textContent = countTitles(yearEntries);
   document.getElementById('ybHours').textContent = hoursStr;
   document.getElementById('ybFire').textContent  = `${fire}🔥`;
 }
 
 function switchVibeYear(dir) {
-  const vibes = window._cache?.vibes || [];
-  if (!vibes.length) return;
-  const years = vibes.map(v=>v.year).sort((a,b)=>a-b);
-  const curYear = window._currentVibeYear || new Date().getFullYear();
-  const curIdx = years.indexOf(curYear);
-  const newIdx = curIdx + dir;
-  if (newIdx < 0 || newIdx >= years.length) return;
-  window._currentVibeYear = years[newIdx];
-  updateYearBanner();
+  const years = navYears();
+  const cur = window._currentVibeYear;
+  let target;
+  if (cur === 'all') {
+    if (dir < 0) target = years[years.length-1]; else return;
+  } else {
+    const ni = years.indexOf(cur) + dir;
+    if (ni < 0 || ni >= years.length) return;
+    target = years[ni];
+  }
+  setYearFilter(String(target));
 }
 
 
@@ -343,6 +372,7 @@ async function fetchOMDB() {
       if (!document.getElementById('fYear').value && d.Year) document.getElementById('fYear').value=d.Year;
       if (!document.getElementById('fImdb').value && d.imdbRating&&d.imdbRating!=='N/A')
         document.getElementById('fImdb').value=parseFloat(d.imdbRating)||'';
+      fillOmdbExtra(d);
       if (!document.getElementById('fGenres').value && d.Genre)
         document.getElementById('fGenres').value=d.Genre;
       if (!document.getElementById('fDur').value && d.Runtime&&d.Runtime!=='N/A') {
@@ -357,20 +387,59 @@ async function fetchOMDB() {
 // ===== GENRE MULTI-SELECT =====
 let _selectedGenres = [];
 
+// Підказка під назвою: чи ти вже дивився це раніше
+function updateRewatchHint() {
+  const box = document.getElementById('fRewatch');
+  if (!box) return;
+  const name = document.getElementById('fName').value.trim();
+  if (!name) { box.style.display = 'none'; return; }
+  const idv = parseInt(document.getElementById('fId').value, 10) || null;
+  const r = rewatchIndex()({ id: idv, name, type: document.getElementById('fType').value,
+    imdbId: document.getElementById('fImdbId').value.trim(), status: 'plan' });
+  if (!r) { box.style.display = 'none'; return; }
+  const when = r.last ? 'останній перегляд ' + formatDate(r.last) : 'дату не вказано';
+  const rate = r.rating ? ' · оцінка ' + r.rating : '';
+  const times = r.count > 1 ? ' · переглядів: ' + r.count : '';
+  box.textContent = '🔁 ' + (idv ? 'Є інші перегляди: ' : 'Ти вже дивився це: ') + when + rate + times;
+  box.style.display = '';
+}
+
+// ===== Відчуття / що зачепило / обране року =====
+const MOODS = ['😭 Сумний', '😂 Веселий', '🥵 Хтивий', '🤯 Мізки вибухнули', '😱 Страшний', '🥰 Затишний', '😡 Бісив', '😴 Нудний', '🥹 Зворушив', '🤔 Змусив задуматись', '😬 Ніяково', '😮‍💨 Напружений', '✨ Надихнув', '🤡 Так погано, що добре'];
+const LIKES = ['🦸 Головний герой', '🦹 Головна героїня', '😈 Лиходій', '🎭 Актор', '💃 Акторка', '👥 Персонажі й стосунки', '🌪️ Несподіваний поворот', '📖 Сюжет', '💬 Діалоги', '💔 Кінцівка', '🎵 Музика', '🎬 Візуал', '🌍 Атмосфера', '🌌 Світ і лор', '🤣 Гумор', '⚔️ Екшн', '💞 Романтика', '🏳️‍🌈 Квір-лінія', '🎞️ Режисура'];
+let _moods = [], _likes = [];
+function renderTagChips() {
+  const mk = (id, opts, sel, fn) => {
+    const el = document.getElementById(id); if (!el) return;
+    el.innerHTML = opts.map(o => `<button type="button" class="ef-chip${sel.includes(o) ? ' on' : ''}" data-v="${o}" onclick="${fn}(this.dataset.v)">${o}</button>`).join('');
+  };
+  mk('fMoods', MOODS, _moods, 'toggleMood');
+  mk('fLikes', LIKES, _likes, 'toggleLike');
+}
+function toggleMood(v) { _moods = _moods.includes(v) ? _moods.filter(x => x !== v) : [..._moods, v]; renderTagChips(); }
+function toggleLike(v) { _likes = _likes.includes(v) ? _likes.filter(x => x !== v) : [..._likes, v]; renderTagChips(); }
+function pickYearOf(e) { return parseInt((e.dateEnd || e.dateStart || '').slice(0, 4)) || parseInt(e.year) || null; }
+
 function openAddModal() {
   document.getElementById('fId').value='';
   document.getElementById('modalTtl').textContent='Додати запис';
-  ['fName','fYear','fDur'].forEach(id=>document.getElementById(id).value='');
-  ['fSeasons','fEpisodes','fRating','fImdb'].forEach(id=>document.getElementById(id).value='');
+  ['fName','fYear','fDur','fSeries'].forEach(id=>document.getElementById(id).value='');
+  if (typeof fillSeriesDatalist==='function') fillSeriesDatalist();
+  ['fSeasons','fEpisodes','fRating','fImdb','fImdbId','fPoster'].forEach(id=>document.getElementById(id).value='');
+  fPosterPreview('');
   document.getElementById('fType').value='film';
+  updateRewatchHint();
   document.getElementById('fStatus').value='plan';
   document.getElementById('fDateStart').value='';
   document.getElementById('fDateEnd').value='';
   document.getElementById('fFire').checked=false;
+  document.getElementById('fPick').checked=false;
+  _moods=[]; _likes=[]; renderTagChips();
   document.getElementById('fGenres').value='';
   document.getElementById('delBtn').style.display='none';
   _selectedGenres=[];
   renderGenreDropdown();
+  refreshMonthRows({});
   document.getElementById('entryModal').classList.add('open');
   setTimeout(()=>document.getElementById('fName').focus(),100);
 }
@@ -381,6 +450,8 @@ function openEditModal(id) {
   document.getElementById('fId').value=id;
   document.getElementById('modalTtl').textContent='Редагувати запис';
   document.getElementById('fName').value=e.name;
+  document.getElementById('fSeries').value=e.series||'';
+  if (typeof fillSeriesDatalist==='function') fillSeriesDatalist();
   document.getElementById('fType').value=e.type;
   document.getElementById('fStatus').value=e.status;
   document.getElementById('fYear').value=e.year||'';
@@ -391,11 +462,18 @@ function openEditModal(id) {
   document.getElementById('fEpisodes').value=e.episodes||'';
   document.getElementById('fRating').value=e.rating||'';
   document.getElementById('fFire').checked=e.fire||false;
+  document.getElementById('fPick').checked=!!e.pick;
+  _moods=[...(e.moods||[])]; _likes=[...(e.likes||[])]; renderTagChips();
   document.getElementById('fImdb').value=e.imdb||'';
+  document.getElementById('fImdbId').value=e.imdbId||'';
+  document.getElementById('fPoster').value=e.poster||'';
+  fPosterPreview(e.poster||'');
   document.getElementById('fGenres').value=(e.genres||[]).join(', ');
   _selectedGenres=[...(e.genres||[])];
   renderGenreDropdown();
   document.getElementById('delBtn').style.display='';
+  updateRewatchHint();
+  refreshMonthRows(e.monthHours||{});
   document.getElementById('entryModal').classList.add('open');
 }
 
@@ -494,7 +572,7 @@ async function saveEntry() {
   const rating = parseInt(document.getElementById('fRating').value)||null;
   const fire = document.getElementById('fFire').checked;
   const type = document.getElementById('fType').value;
-  const emojiMap={film:'🎬',serial:'📺','anime-serial':'⛩️','anime-film':'🎌',mult:'🎨','mult-serial':'🎪'};
+  const emojiMap={film:'🎬',serial:'📺','anime-serial':'⛩️','anime-film':'🎌',mult:'🎨','mult-serial':'🎪','tvshow':'📡'};
   const entry = {
     name:      document.getElementById('fName').value.trim(),
     type, status:document.getElementById('fStatus').value,
@@ -505,18 +583,28 @@ async function saveEntry() {
     seasons:   parseInt(document.getElementById('fSeasons').value)||null,
     episodes:  parseInt(document.getElementById('fEpisodes').value)||null,
     rating, fire,
+    moods: [..._moods], likes: [..._likes], pick: document.getElementById('fPick').checked,
     imdb:      parseFloat(document.getElementById('fImdb').value)||null,
+    imdbId:    document.getElementById('fImdbId').value.trim(),
+    poster:    document.getElementById('fPoster').value,
+    series:    document.getElementById('fSeries').value.trim(),
     genres, notes:'',
     emoji: emojiMap[type]||'🎬',
+    monthHours: collectMonthHours(),
   };
   if (!entry.name) { alert('Введіть назву!'); return; }
+  if (entry.pick) {
+    const py = pickYearOf(entry);
+    const others = getEntries().filter(x => x.pick && String(x.id) !== String(id) && pickYearOf(x) === py);
+    if (py && others.length >= 5) {
+      alert(`У ${py} році вже є 5 Оскарів: ${others.map(x => x.name).join(', ')}.\nЗабери Оскар в одного з них, щоб вручити цей.`);
+      return;
+    }
+  }
   if (id) await updateEntry(parseInt(id), entry); else await addEntry(entry);
   closeModal('entryModal');
   render();
 }
-
-// Also patch fetchOMDB to set genres via _selectedGenres
-const _origFetchOMDB = fetchOMDB;
 
 // ===== OMDB GENRE TRANSLATION =====
 const OMDB_GENRES = {
@@ -579,6 +667,7 @@ fetchOMDB = async function() {
       if (!document.getElementById('fYear').value && d.Year) document.getElementById('fYear').value=d.Year;
       if (!document.getElementById('fImdb').value && d.imdbRating&&d.imdbRating!=='N/A')
         document.getElementById('fImdb').value=parseFloat(d.imdbRating)||'';
+      fillOmdbExtra(d);
       if (_selectedGenres.length===0 && d.Genre) {
         _selectedGenres = translateGenres(d.Genre);
         renderGenreDropdown();
@@ -648,21 +737,16 @@ async function confirmDelete() {
 // ===== YEAR FILTER =====
 function setYearFilter(val) {
   _yearFilter = val;
+  window._vibeYearTouched = true;   // користувач сам обрав рік
+  window._currentVibeYear = val === 'all' ? 'all' : parseInt(val);
   render();
 }
-
 function refreshYearFilter() {
   const sel = document.getElementById('yearFilter');
   if (!sel) return;
-  const years = [...new Set(
-    getEntries()
-      .map(e => (e.dateEnd || e.dateStart || '').substring(0, 4))
-      .filter(y => y && y.length === 4)
-  )].sort().reverse();
-
-  const cur = sel.value;
-  sel.innerHTML = '<option value="all">Всі роки</option>' +
-    years.map(y => `<option value="${y}"${cur===y?' selected':''}>${y}</option>`).join('');
+  const years = navYears().reverse();
+  sel.innerHTML = `<option value="all"${_yearFilter==='all'?' selected':''}>Весь час</option>` +
+    years.map(y => `<option value="${y}"${_yearFilter===String(y)?' selected':''}>${y}</option>`).join('');
 }
 
 // ===== EXPORT =====
@@ -676,7 +760,7 @@ function exportCSV() {
   
   const typeNames = {
     'film':'Фільм','serial':'Серіал','anime-serial':'Аніме Серіал',
-    'anime-film':'Аніме Фільм','mult':'Мультфільм','mult-serial':'Мультсеріал'
+    'anime-film':'Аніме Фільм','mult':'Мультфільм','mult-serial':'Мультсеріал','tvshow':'ТВ-шоу'
   };
   const statusNames = {
     'done':'Переглянуто','now':'Дивлюся','plan':'В планах','drop':'Кинув'
@@ -744,8 +828,8 @@ function renderCalendar() {
                       'Липень','Серпень','Вересень','Жовтень','Листопад','Грудень'];
   const dayNames = ['Пн','Вт','Ср','Чт','Пт','Сб','Нд'];
 
-  const typeEmoji = {'film':'🎬','serial':'📺','anime-serial':'⛩️','anime-film':'🎌','mult':'🎨','mult-serial':'🎪'};
-  const typeColor = {'film':'#00bcd4','serial':'#66bb6a','anime-serial':'#f06292','anime-film':'#ce93d8','mult':'#ffb74d','mult-serial':'#ffd54f'};
+  const typeEmoji = {'film':'🎬','serial':'📺','anime-serial':'⛩️','anime-film':'🎌','mult':'🎨','mult-serial':'🎪','tvshow':'📡'};
+  const typeColor = {'film':'#00bcd4','serial':'#66bb6a','anime-serial':'#f06292','anime-film':'#ce93d8','mult':'#ffb74d','mult-serial':'#ffd54f','tvshow':'#4dd0e1'};
 
   const firstDay = new Date(y, m, 1);
   const lastDay  = new Date(y, m+1, 0);
@@ -763,7 +847,7 @@ function renderCalendar() {
     if (!e.dateEnd && !e.dateStart) return;
     const dEnd   = e.dateEnd   ? new Date(e.dateEnd)   : null;
     const dStart = e.dateStart ? new Date(e.dateStart) : null;
-    const isRange = ['serial','anime-serial','mult-serial'].includes(e.type);
+    const isRange = ['serial','anime-serial','mult-serial','tvshow'].includes(e.type);
 
     if (isRange && dStart && dEnd && dStart.getTime() !== dEnd.getTime()) {
       const rStart = new Date(Math.max(dStart.getTime(), new Date(y,m,1).getTime()));
@@ -806,7 +890,7 @@ function renderCalendar() {
       const rR = (isEnd  ||x.role==='single') ? '3px' : '0';
       const borderL = (!isStart && x.role!=='cont-start') ? 'border-left:none;' : '';
       const label = isStart ? `<span class="cal-bar-label">${typeEmoji[e.type]} ${e.name.slice(0,16)}${e.name.length>16?'…':''}</span>` : '';
-      return `<div class="cal-bar" style="background:${color}33;border:1px solid ${color}88;border-radius:${rL} ${rR} ${rR} ${rL};${borderL}" onclick="event.stopPropagation();openEditModal(${e.id})" title="${e.name}">${label}</div>`;
+      return `<div class="cal-bar" style="background:${color}33;border:1px solid ${color}88;border-radius:${rL} ${rR} ${rR} ${rL};${borderL}" onclick="event.stopPropagation();openEditModal(${e.id})" title="${esc(e.name)}">${label}</div>`;
     }).join('');
 
     const dotHtml = dots.slice(0,4).map(x =>
@@ -841,7 +925,7 @@ function renderNowWatching() {
   const nowItems = getEntries().filter(e => e.status === 'now');
   if (!nowItems.length) { banner.style.display = 'none'; return; }
 
-  const typeEmoji = {'film':'🎬','serial':'📺','anime-serial':'⛩️','anime-film':'🎌','mult':'🎨','mult-serial':'🎪'};
+  const typeEmoji = {'film':'🎬','serial':'📺','anime-serial':'⛩️','anime-film':'🎌','mult':'🎨','mult-serial':'🎪','tvshow':'📡'};
   
   const items = nowItems.map(e => {
     const emoji = typeEmoji[e.type] || '🎬';
@@ -849,7 +933,7 @@ function renderNowWatching() {
       `<span style="font-size:11px;color:var(--muted2);margin-left:6px">серій: ${e.episodes}</span>` : '';
     return `<div class="now-item" onclick="openEditModal(${e.id})">
       <span class="now-emoji">${emoji}</span>
-      <span class="now-name">${e.name}</span>
+      <span class="now-name">${esc(e.name)}</span>
       ${progress}
     </div>`;
   }).join('');
@@ -890,3 +974,126 @@ document.addEventListener('DOMContentLoaded', () => {
     }, 100);
   }
 });
+
+
+// ===== ГОДИНИ ПО МІСЯЦЯХ (для серіалів, що йшли кілька місяців) =====
+const MONTH_NAMES_UA = ['Січень','Лютий','Березень','Квітень','Травень','Червень','Липень','Серпень','Вересень','Жовтень','Листопад','Грудень'];
+
+function mhFmt(min) { return `${Math.floor(min/60)}:${String(min%60).padStart(2,'0')}`; }
+function mhParse(v) {
+  v = (v||'').trim();
+  const m = v.match(/^(\d+):(\d{1,2})$/);
+  if (m) return parseInt(m[1])*60 + parseInt(m[2]);
+  const n = parseFloat(v.replace(',','.'));
+  return isNaN(n) ? 0 : Math.round(n*60);
+}
+function mhMinPerEp() {
+  const t = parseDurationMinutes(document.getElementById('fDur').value);
+  const n = parseInt(document.getElementById('fEpisodes').value) || 0;
+  return (t && n) ? t/n : 0;
+}
+function mhMonths() {
+  const s = document.getElementById('fDateStart').value, e = document.getElementById('fDateEnd').value;
+  if (!s || !e) return [];
+  const a = new Date(s), b = new Date(e);
+  if (isNaN(a) || isNaN(b) || b < a) return [];
+  const out = []; let y = a.getFullYear(), m = a.getMonth();
+  while (y < b.getFullYear() || (y === b.getFullYear() && m <= b.getMonth())) {
+    out.push([y, m]); m++; if (m > 11) { m = 0; y++; }
+  }
+  return out;
+}
+function mhCollect() {
+  const res = {};
+  document.querySelectorAll('#monthHoursList .mh-time').forEach(i => {
+    const mins = mhParse(i.value);
+    if (mins > 0) res[i.dataset.key] = mins;
+  });
+  return res;
+}
+function collectMonthHours() {
+  const wrap = document.getElementById('monthHoursWrap');
+  if (!wrap || wrap.style.display === 'none') return null;
+  const res = mhCollect();
+  return Object.keys(res).length ? res : null;
+}
+function refreshMonthRows(saved) {
+  const wrap = document.getElementById('monthHoursWrap'), list = document.getElementById('monthHoursList');
+  if (!wrap || !list) return;
+  const isSerial = ['serial','anime-serial','mult-serial','tvshow'].includes(document.getElementById('fType').value);
+  const months = mhMonths();
+  const okStatus = ['done','now','drop'].includes(document.getElementById('fStatus').value);
+  if (!isSerial || !okStatus || months.length < 2) { wrap.style.display = 'none'; list.innerHTML = ''; return; }
+  const cur = saved || mhCollect();
+  const mpe = mhMinPerEp();
+  list.innerHTML = months.map(([y,m]) => {
+    const key = `${y}-${m}`, mins = cur[key] || 0;
+    const eps = (mpe && mins) ? Math.round(mins/mpe) : '';
+    return `<div style="display:grid;grid-template-columns:1fr 80px 90px;gap:8px;align-items:center">
+      <span style="font-size:13px">${MONTH_NAMES_UA[m]} ${y}</span>
+      <input class="fi mh-eps" type="number" min="0" placeholder="серій" value="${eps}" oninput="onMonthEps(this)">
+      <input class="fi mh-time" data-key="${key}" type="text" placeholder="г:хв" value="${mins ? mhFmt(mins) : ''}" oninput="updateMonthSum()">
+    </div>`;
+  }).join('') + '<div id="monthSum" style="font-size:12px;color:var(--muted2);margin-top:4px"></div>';
+  wrap.style.display = '';
+  updateMonthSum();
+}
+function onMonthEps(inp) {
+  const mpe = mhMinPerEp();
+  const t = inp.parentElement.querySelector('.mh-time');
+  if (mpe && t) t.value = inp.value ? mhFmt(Math.round((parseInt(inp.value)||0) * mpe)) : '';
+  updateMonthSum();
+}
+function updateMonthSum() {
+  const el = document.getElementById('monthSum'); if (!el) return;
+  let eps = 0, mins = 0;
+  document.querySelectorAll('#monthHoursList .mh-eps').forEach(i => eps += parseInt(i.value)||0);
+  document.querySelectorAll('#monthHoursList .mh-time').forEach(i => mins += mhParse(i.value));
+  const totE = parseInt(document.getElementById('fEpisodes').value) || 0;
+  const totT = parseDurationMinutes(document.getElementById('fDur').value);
+  el.textContent = `Разом: ${eps}${totE ? ' із ' + totE : ''} серій · ${mhFmt(mins)}${totT ? ' із ' + mhFmt(totT) : ''}`;
+}
+document.addEventListener('DOMContentLoaded', () => {
+  ['fDateStart','fDateEnd','fType','fStatus','fDur','fEpisodes'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) { el.addEventListener('change', () => refreshMonthRows()); el.addEventListener('input', () => refreshMonthRows()); }
+  });
+});
+
+
+// ===== ПОСТЕРИ (OMDb) =====
+function fPosterPreview(url) {
+  const img = document.getElementById('fPosterPrev');
+  if (!img) return;
+  img.src = url || '';
+  img.style.display = url ? '' : 'none';
+  const ph = document.getElementById('fPosterPh'); if (ph) ph.style.display = url ? 'none' : '';
+}
+function fillOmdbExtra(d, force) {
+  const idEl = document.getElementById('fImdbId'), pEl = document.getElementById('fPoster');
+  if (d.imdbID && (force || !idEl.value)) idEl.value = d.imdbID;
+  if (d.Poster && d.Poster !== 'N/A' && (force || !pEl.value)) { pEl.value = d.Poster; fPosterPreview(d.Poster); }
+}
+async function fetchPosterById() {
+  const el = document.getElementById('fImdbId');
+  const m = (el.value || '').match(/tt\d{6,}/);   // можна вставити повне посилання з imdb.com
+  if (!m) { if (el.value.trim()) alert('Встав посилання на сторінку фільму з imdb.com або ID виду tt1375666'); return; }
+  const id = m[0]; el.value = id;
+  const key = getSettings().omdbKey || localStorage.getItem('il_omdb_key') || '';
+  if (!key) { alert('Спершу додай OMDB API ключ у Налаштуваннях'); return; }
+  try {
+    const d = await (await fetch(`https://www.omdbapi.com/?i=${id}&apikey=${key}`)).json();
+    if (d.Response === 'False') { alert('За цим IMDb ID нічого не знайдено'); return; }
+    fillOmdbExtra(d, true);
+    const $ = x => document.getElementById(x);
+    if (!$('fName').value && d.Title) $('fName').value = d.Title;
+    if (!$('fYear').value && d.Year) $('fYear').value = d.Year;
+    if (!$('fImdb').value && d.imdbRating && d.imdbRating !== 'N/A') $('fImdb').value = parseFloat(d.imdbRating) || '';
+    if (_selectedGenres.length === 0 && d.Genre) { _selectedGenres = translateGenres(d.Genre); renderGenreDropdown(); }
+    if (d.Type === 'movie' && !$('fDur').value && d.Runtime && d.Runtime !== 'N/A') {
+      const mins = parseInt(d.Runtime);
+      if (mins) $('fDur').value = `${Math.floor(mins / 60)}:${String(mins % 60).padStart(2, '0')}`;
+    }
+    if (d.Type === 'series' && !$('fSeasons').value && parseInt(d.totalSeasons)) $('fSeasons').value = parseInt(d.totalSeasons);
+  } catch (e) { alert('Не вдалося звʼязатися з OMDb'); }
+}
