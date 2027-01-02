@@ -775,7 +775,7 @@ html { overflow-x: hidden; }                 /* сторінка не «роз'�
 .mu-tile small { opacity: .7; font-size: 10px; }
 
 /* Форма запису: одна сторінка, два стовпчики */
-.ef-box { width: min(980px, 96vw) !important; }
+.modal-box.ef-box { width: min(980px, 96vw) !important; }
 .ef-body { display: grid !important; grid-template-columns: 230px minmax(0, 1fr); gap: 22px; align-items: start; }
 .ef-side { display: flex; flex-direction: column; gap: 12px; position: sticky; top: 0; }
 .ef-poster { aspect-ratio: 2 / 3; border-radius: 12px; border: 1px dashed var(--border2); background: var(--bg2); overflow: hidden; display: flex; align-items: center; justify-content: center; }
@@ -799,3 +799,26 @@ html { overflow-x: hidden; }                 /* сторінка не «роз'�
 .pk-item img, .pk-ph { width: 120px; height: 180px; object-fit: cover; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 40px; background: var(--bg2); }
 .pk-nm { font-size: 13px; font-weight: 700; margin-top: 6px; line-height: 1.25; }
 .pk-meta { font-size: 11px; color: var(--muted2); }
+
+/* Форма: ширша на ноутбуці, два стовпчики змісту, липка кнопка збереження */
+.overlay { z-index: 400; }
+.modal-box.ef-box { width: min(1240px, 97vw) !important; max-height: 94vh; }
+.ef-body { grid-template-columns: 260px minmax(0, 1fr) !important; }
+.ef-main { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; align-items: start; }
+.ef-col { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+.ef-box .modal-ftr { position: sticky; bottom: 0; background: var(--bg1); z-index: 3; }
+.ef-stat { grid-template-columns: 1.5fr 1fr; }
+@media (max-width: 1100px) { .ef-main { grid-template-columns: 1fr; } }
+@media (max-width: 760px) {
+  .modal-box.ef-box { width: 100vw !important; max-width: 100vw !important; max-height: 96dvh; margin: 0 !important; padding: 0 !important; border-radius: 16px 16px 0 0; align-self: flex-end; }
+  .ef-body { grid-template-columns: 1fr !important; padding: 12px !important; gap: 12px; }
+  .ef-side { order: 2; position: static; flex-direction: row; flex-wrap: wrap; align-items: flex-start; gap: 10px; }
+  .ef-poster { width: 70px; flex: none; }
+  .ef-ph { font-size: 26px; padding: 6px; } .ef-ph small { display: none; }
+  .ef-side .omdb-hint-row { flex-basis: 100%; }
+  .ef-sec { padding: 12px; gap: 10px; }
+  .ef-name { grid-template-columns: 1fr !important; }
+  .ef-chip { padding: 7px 11px; }
+  .ef-box .modal-hdr { padding: 14px 16px; } .ef-box .modal-ftr { padding: 10px 14px calc(12px + env(safe-area-inset-bottom)); }
+}
+.ef-poster { max-height: 320px; }
