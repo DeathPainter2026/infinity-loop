@@ -886,11 +886,11 @@ function renderWrapped() {
 function cardPicks(list) {
   const picks = list.filter(e => e.pick).sort((a, b) => (b.rating || 0) - (a.rating || 0));
   if (!picks.length) return '';
-  const title = _anYear === 'all' ? 'Обране за весь час' : `Обране ${_anYear}`;
+  const title = _anYear === 'all' ? 'Оскари за весь час' : `Оскари ${_anYear}`;
   const items = picks.map(e => `<div class="pk-item" title="${esc(e.name)}">
       ${e.poster ? `<img src="${esc(e.poster)}" alt="" referrerpolicy="no-referrer" loading="lazy">` : `<div class="pk-ph">${e.emoji || '🎬'}</div>`}
       <div class="pk-nm">${esc(e.name)}</div><div class="pk-meta">${e.rating ? '★ ' + e.rating : ''}${e.year ? ' · ' + esc(e.year) : ''}</div></div>`).join('');
-  return `<div style="margin-top:16px">${anCard('span2', '⭐', title, `<div class="pk-row">${items}</div>`)}</div>`;
+  return `<div style="margin-top:16px">${anCard('span2', '🏆', title, `<div class="pk-row">${items}</div>`)}</div>`;
 }
 
 // ===== ВІДЧУТТЯ Й ЩО ЗАЧЕПИЛО =====
