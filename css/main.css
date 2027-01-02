@@ -822,3 +822,6 @@ html { overflow-x: hidden; }                 /* сторінка не «роз'�
   .ef-box .modal-hdr { padding: 14px 16px; } .ef-box .modal-ftr { padding: 10px 14px calc(12px + env(safe-area-inset-bottom)); }
 }
 .ef-poster { max-height: 320px; }
+.modal-box.ef-box { width: min(1500px, 98vw) !important; max-height: 96vh; }
+.ef-body { grid-template-columns: 240px minmax(0, 1fr) !important; }
+.ef-poster { max-height: 250px; }
