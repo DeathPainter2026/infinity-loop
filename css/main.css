@@ -845,3 +845,6 @@ html { overflow-x: hidden; }                 /* сторінка не «роз'�
   .ef-poster { max-height: 130px; }
   .ef-sec .fi { padding-top: 5px; padding-bottom: 5px; }
 }
+
+.pk-row { justify-content: center; gap: 18px; }
+.pk-item { text-align: center; }
