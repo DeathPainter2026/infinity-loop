@@ -11,7 +11,7 @@
 <meta name="apple-mobile-web-app-title" content="Infinity Loop">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600;700;900&family=IM+Fell+English:ital@0;1&family=JetBrains+Mono:wght@400;500&family=Raleway:wght@300;400;500;600&family=Orbitron:wght@400;600;700&family=Share+Tech+Mono&family=M+PLUS+Rounded+1c:wght@400;700&family=Shippori+Mincho:wght@400;700&family=Rajdhani:wght@500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/main.css?v=9i">
+<link rel="stylesheet" href="css/main.css?v=9k">
 <link rel="stylesheet" href="css/themes.css?v=4">
 
 
@@ -324,6 +324,7 @@
         <div class="fg"><label class="fl">Рейтинг IMDb <span class="auto-lbl">авто</span></label>
           <input class="fi" id="fImdb" type="number" step="0.1" placeholder="7.5"></div>
         <div class="omdb-hint-row">◎ Введи назву і натисни Tab: IMDb, рік, постер і жанри підтягнуться самі</div>
+        <div class="fg"><label class="fl">Група <span class="auto-lbl">необовʼязково</span></label><input class="fi" id="fSeries" type="text" list="seriesList" placeholder="Сезони з різними назвами: Темний дворецький"><datalist id="seriesList"></datalist></div>
       </aside>
       <div class="ef-main">
         <div class="ef-col">
@@ -352,7 +353,6 @@
               </select></div>
             <div class="fg"><label class="fl">Рік <span class="auto-lbl">авто</span></label><input class="fi" id="fYear" type="text" placeholder="2024"></div>
           </div>
-      <div class="fg"><label class="fl">Група <span class="auto-lbl">необовʼязково: сезони одного аніме з різними назвами</span></label><input class="fi" id="fSeries" type="text" list="seriesList" placeholder="Напр.: Темний дворецький"><datalist id="seriesList"></datalist></div>
         </section>
         <section class="ef-sec">
           <div class="ef-ttl">Коли і скільки</div>
@@ -546,7 +546,7 @@ function initSupabase() {
 <script src="js/data.js?v=10"></script>
 <script src="js/changelog.js?v=21"></script>
 <script src="js/auth.js?v=12"></script>
-<script src="js/ui.js?v=20"></script>
+<script src="js/ui.js?v=21"></script>
 <script src="js/groups.js?v=2"></script>
 <script src="js/fx-newyear.js?v=3"></script>
 <script src="js/analytics.js?v=22"></script>
