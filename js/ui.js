@@ -119,7 +119,7 @@ function renderTable() {
 
     return `<div class="t-row" onclick="${admin?`openEditModal(${e.id})`:''}">
       <div class="td td-num" data-col="num" style="width:${_cols.num}px;min-width:${_cols.num}px;max-width:${_cols.num}px">${i+1}</div>
-      <div class="td" data-col="name" style="width:${_cols.name}px;min-width:${_cols.name}px;max-width:${_cols.name}px"><div class="td-name-cell"><div class="td-name-main">${esc(e.name)}${e.private&&isAdmin()?' 🔒':''}${(()=>{const r=rwOf(e);return r&&r.before?` <span title="Повторний перегляд. Попередній: ${formatDate(r.last)}" style="opacity:.85">🔁</span>`:'';})()}</div></div></div>
+      <div class="td" data-col="name" style="width:${_cols.name}px;min-width:${_cols.name}px;max-width:${_cols.name}px"><div class="td-name-cell"><div class="td-name-main">${esc(e.name)}${e.private&&isAdmin()?' 🔒':''}${e.pick?' <span title="Обране року">⭐</span>':''}${(()=>{const r=rwOf(e);return r&&r.before?` <span title="Повторний перегляд. Попередній: ${formatDate(r.last)}" style="opacity:.85">🔁</span>`:'';})()}</div></div></div>
       <div class="td" data-col="type" style="width:${_cols.type}px;min-width:${_cols.type}px;max-width:${_cols.type}px"><span class="type-pill ${tc}">${ti}<span class="tp-name"> ${tn}</span></span></div>
       <div class="td td-mono" data-col="year" style="width:${_cols.year}px;min-width:${_cols.year}px;max-width:${_cols.year}px">${e.year||'—'}</div>
       <div class="td td-mono" data-col="date" style="width:${_cols.date}px;min-width:${_cols.date}px;max-width:${_cols.date}px">${dateD}</div>
@@ -404,6 +404,22 @@ function updateRewatchHint() {
   box.style.display = '';
 }
 
+// ===== Відчуття / що зачепило / обране року =====
+const MOODS = ['😭 Сумний', '😂 Веселий', '🥵 Хтивий', '🤯 Мізки вибухнули', '😱 Страшний', '🥰 Затишний', '😡 Бісив', '😴 Нудний'];
+const LIKES = ['🎵 Музика', '🎭 Актор', '💃 Акторка', '😈 Лиходій', '🎬 Візуал', '📖 Сюжет', '💔 Кінцівка', '🌍 Атмосфера'];
+let _moods = [], _likes = [];
+function renderTagChips() {
+  const mk = (id, opts, sel, fn) => {
+    const el = document.getElementById(id); if (!el) return;
+    el.innerHTML = opts.map(o => `<button type="button" class="ef-chip${sel.includes(o) ? ' on' : ''}" data-v="${o}" onclick="${fn}(this.dataset.v)">${o}</button>`).join('');
+  };
+  mk('fMoods', MOODS, _moods, 'toggleMood');
+  mk('fLikes', LIKES, _likes, 'toggleLike');
+}
+function toggleMood(v) { _moods = _moods.includes(v) ? _moods.filter(x => x !== v) : [..._moods, v]; renderTagChips(); }
+function toggleLike(v) { _likes = _likes.includes(v) ? _likes.filter(x => x !== v) : [..._likes, v]; renderTagChips(); }
+function pickYearOf(e) { return parseInt((e.dateEnd || e.dateStart || '').slice(0, 4)) || parseInt(e.year) || null; }
+
 function openAddModal() {
   document.getElementById('fId').value='';
   document.getElementById('modalTtl').textContent='Додати запис';
@@ -417,6 +433,8 @@ function openAddModal() {
   document.getElementById('fDateStart').value='';
   document.getElementById('fDateEnd').value='';
   document.getElementById('fFire').checked=false;
+  document.getElementById('fPick').checked=false;
+  _moods=[]; _likes=[]; renderTagChips();
   document.getElementById('fGenres').value='';
   document.getElementById('delBtn').style.display='none';
   _selectedGenres=[];
@@ -444,6 +462,8 @@ function openEditModal(id) {
   document.getElementById('fEpisodes').value=e.episodes||'';
   document.getElementById('fRating').value=e.rating||'';
   document.getElementById('fFire').checked=e.fire||false;
+  document.getElementById('fPick').checked=!!e.pick;
+  _moods=[...(e.moods||[])]; _likes=[...(e.likes||[])]; renderTagChips();
   document.getElementById('fImdb').value=e.imdb||'';
   document.getElementById('fImdbId').value=e.imdbId||'';
   document.getElementById('fPoster').value=e.poster||'';
@@ -563,6 +583,7 @@ async function saveEntry() {
     seasons:   parseInt(document.getElementById('fSeasons').value)||null,
     episodes:  parseInt(document.getElementById('fEpisodes').value)||null,
     rating, fire,
+    moods: [..._moods], likes: [..._likes], pick: document.getElementById('fPick').checked,
     imdb:      parseFloat(document.getElementById('fImdb').value)||null,
     imdbId:    document.getElementById('fImdbId').value.trim(),
     poster:    document.getElementById('fPoster').value,
@@ -572,6 +593,14 @@ async function saveEntry() {
     monthHours: collectMonthHours(),
   };
   if (!entry.name) { alert('Введіть назву!'); return; }
+  if (entry.pick) {
+    const py = pickYearOf(entry);
+    const others = getEntries().filter(x => x.pick && String(x.id) !== String(id) && pickYearOf(x) === py);
+    if (py && others.length >= 5) {
+      alert(`У ${py} році вже є 5 обраних: ${others.map(x => x.name).join(', ')}.\nПрибери зірку з одного з них, щоб додати цей.`);
+      return;
+    }
+  }
   if (id) await updateEntry(parseInt(id), entry); else await addEntry(entry);
   closeModal('entryModal');
   render();
@@ -1038,6 +1067,7 @@ function fPosterPreview(url) {
   if (!img) return;
   img.src = url || '';
   img.style.display = url ? '' : 'none';
+  const ph = document.getElementById('fPosterPh'); if (ph) ph.style.display = url ? 'none' : '';
 }
 function fillOmdbExtra(d, force) {
   const idEl = document.getElementById('fImdbId'), pEl = document.getElementById('fPoster');

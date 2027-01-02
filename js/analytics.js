@@ -217,6 +217,8 @@ function renderAnalytics() {
   document.getElementById('anContent').innerHTML = `
     ${anYearBar()}
     ${cardQuickFacts(allEntries)}
+    ${cardPicks(allEntries)}
+    ${cardFeelings(entries)}
     <div class="an-grid" style="margin-top:16px">
       ${cardDonutCount(entries)}
       ${cardDonutHours(entries)}
@@ -227,7 +229,6 @@ function renderAnalytics() {
     <div style="margin-top:16px">${cardTypesSummary(entries)}</div>
     <div style="margin-top:16px">${cardRatingDivergence(entries)}</div>
     <div style="margin-top:16px">${cardMonthlyByType(getEntries().filter(e=>e.status==='done'))}</div>
-    <div style="margin-top:16px">${cardHeatmap()}</div>
     ${cardByReleaseYear(entries)}`;
 }
 
@@ -878,4 +879,28 @@ function renderWrapped() {
         </div>
       </div>
     </div>`;
+}
+
+
+// ===== ОБРАНЕ РОКУ =====
+function cardPicks(list) {
+  const picks = list.filter(e => e.pick).sort((a, b) => (b.rating || 0) - (a.rating || 0));
+  if (!picks.length) return '';
+  const title = _anYear === 'all' ? 'Обране за весь час' : `Обране ${_anYear}`;
+  const items = picks.map(e => `<div class="pk-item" title="${esc(e.name)}">
+      ${e.poster ? `<img src="${esc(e.poster)}" alt="" referrerpolicy="no-referrer" loading="lazy">` : `<div class="pk-ph">${e.emoji || '🎬'}</div>`}
+      <div class="pk-nm">${esc(e.name)}</div><div class="pk-meta">${e.rating ? '★ ' + e.rating : ''}${e.year ? ' · ' + esc(e.year) : ''}</div></div>`).join('');
+  return `<div style="margin-top:16px">${anCard('span2', '⭐', title, `<div class="pk-row">${items}</div>`)}</div>`;
+}
+
+// ===== ВІДЧУТТЯ Й ЩО ЗАЧЕПИЛО =====
+function cardFeelings(entries) {
+  const count = key => { const m = {}; entries.forEach(e => (e[key] || []).forEach(v => { m[v] = (m[v] || 0) + 1; })); return Object.entries(m).sort((a, b) => b[1] - a[1]); };
+  const moods = count('moods'), likes = count('likes');
+  if (!moods.length && !likes.length) return '';
+  const bars = arr => { const mx = arr[0][1]; return arr.map(([n, c]) => `<div class="mu-art"><div class="mu-ah"><span>${esc(n)}</span><b>${c}</b></div><div class="mu-ab"><i class="c1" style="width:${(c / mx * 100).toFixed(0)}%"></i></div></div>`).join(''); };
+  return `<div class="an-grid" style="margin-top:16px">
+    ${anCard('', '🎭', 'Відчуття', moods.length ? bars(moods) : '<div style="color:var(--muted)">Познач відчуття у записах</div>')}
+    ${anCard('', '💫', 'Що зачепило', likes.length ? bars(likes) : '<div style="color:var(--muted)">Познач, що зачепило</div>')}
+  </div>`;
 }

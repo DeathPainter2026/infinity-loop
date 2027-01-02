@@ -71,6 +71,8 @@ async function dbFetchAllEntries() {
     }
     if (res.error) throw res.error;
     if (from === 0 && res.data.length) {
+      window._tagCols = ('moods' in res.data[0]);
+      try { localStorage.setItem('il_tag_col', window._tagCols ? '1' : '0'); } catch (e) {}
       window._seriesColumn = ('series' in res.data[0]);
       try { localStorage.setItem('il_series_col', window._seriesColumn ? '1' : '0'); } catch (e) {}
     }
@@ -144,6 +146,11 @@ function entryToDb(e) {
   // нові колонки додаємо лише коли є значення (щоб не ламати збереження до оновлення бази)
   if (e.imdbId) row.imdb_id = e.imdbId;
   if (e.poster) row.poster = e.poster;
+  if ((e.moods && e.moods.length) || (e.likes && e.likes.length) || e.pick || window._tagCols) {
+    row.moods = e.moods || [];
+    row.likes = e.likes || [];
+    row.pick  = !!e.pick;
+  }
   if ('series' in e) {   // група: колонка `series` має існувати в базі
     if (e.series) row.series = String(e.series).trim();
     else if (window._seriesColumn) row.series = null;
@@ -171,6 +178,9 @@ function dbToEntry(r) {
     emoji:     r.emoji      || '🎬',
     imdbId:    r.imdb_id    || '',
     series:    r.series     || '',
+    moods:     r.moods      || [],
+    likes:     r.likes      || [],
+    pick:      !!r.pick,
     poster:    r.poster     || '',
     monthHours: r.month_hours ? JSON.parse(r.month_hours) : null,
   };
@@ -303,6 +313,7 @@ async function dbUpdateAdminPass(newPass) {
 // =============================================
 window._cache = { entries: [], genres: [], settings: {}, users: [] };
 try { if (localStorage.getItem('il_series_col') === '1') window._seriesColumn = true; } catch (e) {}
+try { if (localStorage.getItem('il_tag_col') === '1') window._tagCols = true; } catch (e) {}
 
 // Миттєвий старт: якщо на пристрої є збережена копія, показуємо її одразу,
 // а свіжі дані підтягуємо у фоні (навіть якщо база відповідає повільно).
